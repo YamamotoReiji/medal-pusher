@@ -1,0 +1,2250 @@
+<!DOCTYPE html>
+<html lang="ja" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1a070b">
+<title>メダルプッシャー</title>
+<style>
+/*
+  このページが持てる姿:
+    1. ゲームセンターのメダル棚 — 暗い店内に灯る筐体。赤ラッカーとクロームの縁、琥珀色のLED、金色のメダル
+    2. 縁日の金魚すくいの水槽 — 水色の水面と紙のポイ
+    3. 銀行の金庫室 — 灰鉄の扉と白い蛍光灯
+  選んだのは 1。画面の地は深いラッカー赤 (#1a070b)。その上にクロームと金色のプレイフィールド（紺青の台）、
+  数字とランプは琥珀のLED色 (#ffc84a)。HUD は筐体上部のマーキー、操作は下部の実ボタンとして置く。
+*/
+:root {
+  --lacquer: #2a0a0e;
+  --lacquer-2: #1a070b;
+  --lacquer-3: #3b1016;
+  --gold: #ffc84a;
+  --gold-2: #e0a12c;
+  --gold-deep: #8a5b12;
+  --chrome: #cfd6df;
+  --ink: #f7e8c8;
+  --ink-dim: #cdb690;
+  --red: #ff6a55;
+  --line: rgba(255, 200, 74, 0.38);
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html { height: 100%; }
+body {
+  margin: 0; height: 100%;
+  background: #0b0305;
+  color: var(--ink);
+  font-family: "Pretendard", -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", sans-serif;
+  overflow: hidden;
+  -webkit-user-select: none; user-select: none;
+  -webkit-touch-callout: none;
+  overscroll-behavior: none;
+}
+#app {
+  height: 100vh; height: 100dvh;
+  max-width: 560px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  grid-template-areas: "hud" "slot" "field" "controls";
+  gap: 8px;
+  padding: calc(6px + env(safe-area-inset-top)) calc(8px + env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) calc(8px + env(safe-area-inset-left));
+  background: radial-gradient(120% 60% at 50% 0%, #4a1118 0%, #240a0e 45%, #120508 100%);
+}
+
+/* ---- HUD（筐体上部のマーキー） ---- */
+.hud {
+  grid-area: hud;
+  display: flex; align-items: stretch; gap: 8px;
+  background: linear-gradient(180deg, #34101a, #1e080d);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 6px 8px 6px 12px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 2px 8px rgba(0, 0, 0, 0.35);
+  min-width: 0;
+}
+.held { display: flex; align-items: center; gap: 9px; flex: 1; min-width: 0; }
+.coinIcon {
+  width: 28px; height: 28px; border-radius: 50%; flex: none; position: relative;
+  background: radial-gradient(circle at 35% 30%, #fff4b8 0%, #ffd04a 35%, #d9971a 70%, #8a5b12 100%);
+  box-shadow: inset 0 0 0 2px rgba(110, 70, 10, 0.7), 0 1px 4px rgba(0, 0, 0, 0.5);
+}
+.coinIcon::after { content: ""; position: absolute; inset: 7px; border-radius: 50%; border: 1.5px solid rgba(120, 75, 10, 0.6); }
+.heldText { min-width: 0; }
+.held .lbl { font-size: 11px; color: var(--ink-dim); letter-spacing: 0.04em; line-height: 1.1; }
+.held .val {
+  font-family: "Barlow Condensed", "Pretendard", sans-serif; font-weight: 700;
+  font-size: 36px; line-height: 0.95; color: var(--gold);
+  text-shadow: 0 0 12px rgba(255, 190, 60, 0.45);
+  font-variant-numeric: tabular-nums;
+}
+.substats {
+  display: flex; flex-direction: column; justify-content: center; align-items: flex-end; gap: 1px;
+  font-size: 11px; color: var(--ink-dim); line-height: 1.3; white-space: nowrap;
+}
+.substats b {
+  font-family: "Barlow Condensed", "Pretendard", sans-serif; font-size: 16px; color: var(--ink);
+  font-weight: 700; margin-left: 4px; font-variant-numeric: tabular-nums;
+}
+.substats .out b { color: var(--red); }
+.iconBtn {
+  width: 44px; height: 44px; flex: none; align-self: center;
+  border-radius: 10px; border: 1px solid var(--line);
+  background: rgba(0, 0, 0, 0.3); color: var(--gold);
+  display: grid; place-items: center; cursor: pointer; padding: 0;
+}
+.iconBtn:active { transform: translateY(1px); background: rgba(255, 200, 74, 0.15); }
+.iconBtn { position: relative; }
+.iconBtn .slash { display: none; }
+.iconBtn[aria-pressed="false"] .wave { display: none; }
+.iconBtn[aria-pressed="false"] .slash { display: block; }
+.iconBtn[aria-pressed="false"] { color: var(--ink-dim); background: rgba(0, 0, 0, 0.6); opacity: 0.8; }
+.iconBtn[aria-pressed="false"]::after {
+  content: "OFF"; position: absolute; right: 2px; bottom: 1px;
+  font-family: "Barlow Condensed", "Pretendard", sans-serif; font-weight: 700; font-size: 8px;
+  letter-spacing: 0.02em; color: var(--red); line-height: 1;
+}
+
+/* ---- スロットパネル ---- */
+.slot {
+  grid-area: slot;
+  display: flex; align-items: center; gap: 10px;
+  background: linear-gradient(180deg, #2c0c12, #170609);
+  border: 1.5px solid rgba(255, 200, 74, 0.5);
+  border-radius: 14px;
+  padding: 8px 10px;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  min-width: 0;
+}
+.reels { display: flex; gap: 5px; flex: none; }
+.reel {
+  width: 52px; height: 58px; border-radius: 8px; flex: none;
+  background: radial-gradient(130% 110% at 50% 25%, #3a1f10 0%, #170a06 60%, #0a0403 100%);
+  border: 1.5px solid var(--gold-2);
+  box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.9), 0 0 8px rgba(255, 180, 50, 0.18);
+  display: grid; place-items: center;
+  font-family: "Press Start 2P", "Barlow Condensed", monospace;
+  color: #ffd35c; font-size: 22px; line-height: 1;
+  text-shadow: 0 0 10px rgba(255, 190, 60, 0.7);
+  overflow: hidden; position: relative;
+  will-change: transform, filter;
+}
+.reel.bar { font-size: 13px; }
+/* ボール図柄（青🔵 / 赤🔴 / 金🟡）: 当選した色のボールが3つ揃う */
+.reel .ballSym { display: block; width: 30px; height: 30px; border-radius: 50%; position: relative; }
+.reel .ballSym.blue {
+  background: radial-gradient(circle at 32% 28%, #e8f8ff 0%, #6fd0ff 28%, #1c86e8 58%, #0a4a9c 85%, #062b5e 100%);
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.35), 0 0 9px rgba(80, 180, 255, 0.6);
+}
+.reel .ballSym.red {
+  background: radial-gradient(circle at 32% 28%, #fff0e6 0%, #ffb49c 24%, #ff4636 55%, #c21616 84%, #5c0505 100%);
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.35), 0 0 10px rgba(255, 80, 60, 0.7);
+}
+.reel .ballSym.gold {
+  background: radial-gradient(circle at 32% 28%, #fffbe0 0%, #ffe98a 24%, #ffc62a 52%, #d99400 82%, #8a5b00 100%);
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.45), 0 0 12px rgba(255, 210, 80, 0.85);
+}
+.reel .ballSym::after {
+  content: ""; position: absolute; left: 22%; top: 15%; width: 32%; height: 18%;
+  border-radius: 50%; background: rgba(255, 255, 255, 0.78); transform: rotate(-20deg);
+}
+.reel.ballface { font-size: 0; }
+.reel.spin { color: #fff; filter: blur(1.1px) brightness(1.35); transform: scaleY(1.06); }
+.reel.hit { animation: hitflash 0.46s ease-out; }
+@keyframes hitflash {
+  0% { box-shadow: 0 0 0 3px rgba(255, 225, 130, 0.95), inset 0 0 16px rgba(255, 225, 130, 0.9); background: #5c2a10; }
+  100% { box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.9), 0 0 8px rgba(255, 180, 50, 0.18); }
+}
+.slotInfo { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+.slotTop { display: flex; align-items: center; gap: 6px; justify-content: space-between; }
+.badge {
+  font-family: "Barlow Condensed", "Pretendard", sans-serif; font-weight: 700;
+  font-size: 12px; letter-spacing: 0.05em; padding: 2px 8px; border-radius: 999px;
+  border: 1px solid rgba(255, 200, 74, 0.4); color: var(--ink-dim); white-space: nowrap;
+}
+.badge.kakuhen {
+  color: #24060a;
+  background: linear-gradient(90deg, #ffd35c, #ff8a5c, #ffd35c);
+  border-color: #ffe49a;
+  animation: kpulse 0.55s ease-in-out infinite alternate;
+  box-shadow: 0 0 12px rgba(255, 150, 60, 0.6);
+}
+@keyframes kpulse { from { filter: brightness(1); } to { filter: brightness(1.25); } }
+.holds { display: flex; gap: 2px; align-items: center; flex: none; }
+.holds .lbl { font-size: 9px; color: var(--ink-dim); margin-right: 2px; white-space: nowrap; }
+.dot { width: 7px; height: 7px; border-radius: 50%; background: #3a1c10; box-shadow: inset 0 0 0 1px rgba(255, 200, 74, 0.25); flex: none; }
+.dot.on { background: radial-gradient(circle at 35% 30%, #fff3b0, #ffb83a 60%, #d07a12); box-shadow: 0 0 8px rgba(255, 190, 60, 0.9); }
+.slotMsg {
+  font-size: 12px; color: var(--ink-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  /* 高さを固定：メッセージが big（18px）に切り替わっても行の高さを変えない。
+     スロット欄が伸縮するとフィールドの高さが変わり、Canvas の再作成で一瞬真っ黒になる（チカチカ）ため。 */
+  height: 25px; line-height: 25px; flex: none;
+}
+.poLine {
+  font-size: 10px; color: var(--ink-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  height: 13px; line-height: 13px; font-variant-numeric: tabular-nums; opacity: 0.92; flex: none;
+}
+.badge.high { color: #1b0a05; background: linear-gradient(90deg, #ffd35c, #ffb347); border-color: #ffe49a; }
+.badge.low { color: var(--ink-dim); border-color: rgba(205, 182, 144, 0.4); }
+.slotMsg.big {
+  color: var(--gold); font-family: "Barlow Condensed", "Pretendard", sans-serif;
+  font-size: 18px; font-weight: 700; letter-spacing: 0.03em; line-height: 25px;
+  text-shadow: 0 0 10px rgba(255, 190, 60, 0.6);
+}
+
+/* ---- フィールド ---- */
+.field-wrap {
+  grid-area: field; position: relative; min-height: 0; min-width: 0;
+  border-radius: 16px; overflow: hidden;
+  border: 1px solid rgba(255, 200, 74, 0.28);
+  background: #0a0305;
+  box-shadow: inset 0 0 30px rgba(0, 0, 0, 0.6);
+}
+#field { display: block; width: 100%; height: 100%; touch-action: none; }
+.hint {
+  position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%);
+  font-size: 12px; color: #ffe2a6; background: rgba(20, 6, 8, 0.72);
+  border: 1px solid rgba(255, 200, 74, 0.35); border-radius: 999px; padding: 5px 12px;
+  pointer-events: none; white-space: nowrap; transition: opacity 0.35s; z-index: 2;
+}
+.hint.hide { opacity: 0; }
+
+/* ---- 下部の操作ボタン ---- */
+.controls { grid-area: controls; display: flex; align-items: center; gap: 8px; min-width: 0; }
+.btn {
+  min-height: 54px; border-radius: 14px; border: 1.5px solid;
+  font-family: "Barlow Condensed", "Pretendard", sans-serif; font-weight: 700;
+  letter-spacing: 0.05em; cursor: pointer; touch-action: manipulation;
+  -webkit-appearance: none; appearance: none;
+}
+.btn:active { transform: translateY(1px); filter: brightness(1.08); }
+.btn-auto {
+  flex: 1; display: flex; align-items: center; justify-content: center; gap: 9px;
+  background: linear-gradient(180deg, #55201c, #35100f);
+  border-color: rgba(255, 200, 74, 0.45); color: var(--ink); font-size: 19px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 2px 6px rgba(0, 0, 0, 0.4);
+}
+.btn-auto .state {
+  font-size: 12px; padding: 2px 9px; border-radius: 999px; border: 1px solid currentColor; opacity: 0.85;
+  font-family: "Barlow Condensed", "Pretendard", sans-serif;
+}
+.btn-auto[aria-pressed="true"] {
+  background: linear-gradient(180deg, #ffcf55, #d9971a);
+  color: #2a1204; border-color: #fff0b0;
+  box-shadow: 0 0 18px rgba(255, 190, 60, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+}
+.btn-auto { flex: 1; }
+
+/* ---- 設定メニュー（小さい⚙ボタン＋オーバーレイ） ----
+   オーバーレイは position: fixed なので開閉してもグリッドの高さが変わらず、
+   Canvas の再作成（チカチカ）が起きない。 */
+.menuOverlay {
+  position: fixed; inset: 0; z-index: 60;
+  display: grid; place-items: center;
+  padding: calc(18px + env(safe-area-inset-top)) 18px calc(18px + env(safe-area-inset-bottom));
+  background: rgba(8, 2, 4, 0.66);
+  -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
+}
+.menuOverlay[hidden] { display: none; }
+.menuCard {
+  width: min(330px, 100%); max-height: 100%; overflow-y: auto;
+  background: linear-gradient(180deg, #34101a, #1b080d);
+  border: 1.5px solid rgba(255, 200, 74, 0.55);
+  border-radius: 16px;
+  padding: 12px 14px 14px;
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  color: var(--ink);
+}
+.menuHead { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.menuTitle {
+  font-family: "Barlow Condensed", "Pretendard", sans-serif; font-weight: 700;
+  font-size: 21px; letter-spacing: 0.04em; color: var(--gold);
+}
+.menuClose {
+  width: 44px; height: 44px; border-radius: 10px; border: 1px solid var(--line);
+  background: rgba(0, 0, 0, 0.3); color: var(--ink); font-size: 20px; line-height: 1;
+  cursor: pointer; padding: 0;
+}
+.menuClose:active { transform: translateY(1px); background: rgba(255, 200, 74, 0.15); }
+.menuRow { display: flex; flex-direction: column; gap: 6px; padding: 10px 0 12px; border-top: 1px solid rgba(255, 200, 74, 0.16); }
+.menuRowHead { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.menuRowHead label { font-size: 14px; font-weight: 700; color: var(--ink); }
+.menuVal {
+  font-family: "Barlow Condensed", "Pretendard", sans-serif; font-weight: 700;
+  font-size: 19px; color: var(--gold); font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.menuHint { font-size: 11px; color: var(--ink-dim); line-height: 1.4; }
+.menuChips { display: flex; gap: 6px; }
+.menuChips button {
+  flex: 1; min-height: 44px; border-radius: 10px; border: 1px solid rgba(255, 200, 74, 0.32);
+  background: rgba(0, 0, 0, 0.28); color: var(--ink-dim);
+  font-family: "Barlow Condensed", "Pretendard", sans-serif; font-weight: 700; font-size: 14px; cursor: pointer;
+  -webkit-appearance: none; appearance: none;
+}
+.menuChips button.on { background: linear-gradient(180deg, #ffcf55, #d9971a); color: #2a1204; border-color: #fff0b0; }
+.menuChips button:active { transform: translateY(1px); }
+input[type="range"].menuRange {
+  -webkit-appearance: none; appearance: none; width: 100%; height: 44px; margin: 0;
+  background: transparent; cursor: pointer; touch-action: pan-y;
+}
+input[type="range"].menuRange::-webkit-slider-runnable-track {
+  height: 10px; border-radius: 5px;
+  background: linear-gradient(90deg, #e0a12c 0%, #e0a12c var(--pct, 0%), #2a1216 var(--pct, 0%), #2a1216 100%);
+  border: 1px solid rgba(255, 200, 74, 0.38);
+}
+input[type="range"].menuRange::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none; width: 28px; height: 28px; margin-top: -10px;
+  border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff4b8, #ffc84a 45%, #b97a14);
+  border: 2px solid #fff0b0; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+}
+input[type="range"].menuRange::-moz-range-track { height: 10px; border-radius: 5px; background: #2a1216; border: 1px solid rgba(255, 200, 74, 0.38); }
+input[type="range"].menuRange::-moz-range-progress { height: 10px; border-radius: 5px; background: #e0a12c; }
+input[type="range"].menuRange::-moz-range-thumb { width: 24px; height: 24px; border-radius: 50%; background: #ffc84a; border: 2px solid #fff0b0; }
+.menuNumRow { display: flex; align-items: center; gap: 10px; }
+input[type="number"].menuNum {
+  width: 96px; height: 44px; border-radius: 10px; border: 1.5px solid rgba(255, 200, 74, 0.5);
+  background: #14060a; color: var(--gold); font-family: "Barlow Condensed", "Pretendard", sans-serif;
+  font-weight: 700; font-size: 22px; text-align: center; font-variant-numeric: tabular-nums;
+  -webkit-appearance: none; appearance: none; padding: 0 6px;
+}
+input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7); outline-offset: 1px; }
+.menuNumUnit { font-size: 12px; color: var(--ink-dim); }
+.menuFine { display: flex; align-items: center; gap: 8px; }
+.menuFine button {
+  flex: 1; min-height: 44px; border-radius: 10px; border: 1px solid rgba(255, 200, 74, 0.42);
+  background: rgba(0, 0, 0, 0.3); color: var(--ink);
+  font-family: "Barlow Condensed", "Pretendard", sans-serif; font-weight: 700; font-size: 16px;
+  cursor: pointer; -webkit-appearance: none; appearance: none;
+}
+.menuFine button:active { transform: translateY(1px); background: rgba(255, 200, 74, 0.15); }
+.menuFine input.menuNum { width: 76px; flex: none; font-size: 20px; }
+
+/* ---- 小さい画面 ---- */
+@media (max-width: 350px) {
+  .reel { width: 44px; height: 52px; font-size: 19px; }
+  .reel.bar { font-size: 11px; }
+  .dot { width: 6px; height: 6px; }
+  .holds { gap: 1.5px; }
+  .held .val { font-size: 31px; }
+  .substats { font-size: 10px; }
+}
+
+/* ---- 広い画面（タブレット・横置き・PC） ---- */
+@media (min-width: 760px) {
+  #app {
+    max-width: 1080px;
+    grid-template-columns: minmax(0, 1.2fr) minmax(320px, 0.8fr);
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "field hud"
+      "field slot"
+      "field ."
+      "field controls";
+    gap: 10px 14px;
+    padding: calc(10px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));
+  }
+  .field-wrap { min-height: 380px; }
+  .hud { align-self: start; }
+  .slot { align-self: start; }
+  .controls { align-self: end; }
+  .held .val { font-size: 42px; }
+  .reel { width: 58px; height: 66px; font-size: 26px; }
+  .reel.bar { font-size: 15px; }
+  .dot { width: 10px; height: 10px; }
+  .holds { gap: 4px; }
+  .holds .lbl { font-size: 11px; }
+  .badge { font-size: 14px; padding: 2px 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .badge.kakuhen { animation: none; }
+  .reel.hit { animation-duration: 0.01s; }
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="hud" aria-label="メダルと記録">
+    <div class="held">
+      <span class="coinIcon" aria-hidden="true"></span>
+      <div class="heldText">
+        <div class="lbl">持ちメダル</div>
+        <div class="val" id="heldVal">500</div>
+      </div>
+    </div>
+    <div class="substats">
+      <div>累計獲得<b id="winVal">0</b></div>
+      <div class="out">横穴OUT<b id="outVal">0</b></div>
+    </div>
+    <button class="iconBtn" id="soundBtn" type="button" aria-label="サウンド切替" aria-pressed="true">
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+        <path d="M4 9.5v5h3.2L12 18.5v-13L7.2 9.5H4z" fill="currentColor"/>
+        <path class="wave" d="M15 8.6a4.6 4.6 0 0 1 0 6.8M17.6 6.2a8 8 0 0 1 0 11.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+        <line class="slash" x1="4.5" y1="4.5" x2="19.5" y2="19.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+    </button>
+    <button class="iconBtn" id="menuBtn" type="button" aria-label="設定メニュー" aria-haspopup="dialog" aria-controls="menuOverlay" aria-expanded="false">
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+        <circle cx="12" cy="12" r="3.1" fill="none" stroke="currentColor" stroke-width="1.8"/>
+        <circle cx="12" cy="12" r="6.3" fill="none" stroke="currentColor" stroke-width="1.6"/>
+        <path d="M12 2.6v2.6M12 18.8v2.6M2.6 12h2.6M18.8 12h2.6M5.4 5.4l1.8 1.8M16.8 16.8l1.8 1.8M18.6 5.4l-1.8 1.8M7.2 16.8l-1.8 1.8" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+      </svg>
+    </button>
+  </header>
+
+  <section class="slot" aria-label="スロット">
+    <div class="reels" aria-hidden="true">
+      <div class="reel" id="reel0">7</div>
+      <div class="reel" id="reel1">7</div>
+      <div class="reel" id="reel2">7</div>
+    </div>
+    <div class="slotInfo">
+      <div class="slotTop">
+        <span class="badge" id="modeBadge">通常</span>
+        <div class="holds" id="holds" aria-label="保留"></div>
+      </div>
+      <div class="poLine" id="poLine">P/O 0% 差0 青50/赤200</div>
+      <div class="slotMsg" id="slotMsg">メダルを投入してね</div>
+    </div>
+  </section>
+
+  <main class="field-wrap">
+    <canvas id="field" aria-label="メダルプッシャーのフィールド。タップで投入、長押しで連射"></canvas>
+    <div class="hint" id="hint">タップで投入 ／ 長押しで連射</div>
+  </main>
+
+  <footer class="controls">
+    <button class="btn btn-auto" id="autoBtn" type="button" aria-pressed="false">
+      <span>AUTO 投入</span><span class="state" id="autoState">OFF</span>
+    </button>
+  </footer>
+</div>
+
+<!-- 設定メニュー（オーバーレイ：グリッドの高さを変えない） -->
+<div class="menuOverlay" id="menuOverlay" hidden>
+  <div class="menuCard" role="dialog" aria-modal="true" aria-labelledby="menuTitle">
+    <div class="menuHead">
+      <span class="menuTitle" id="menuTitle">設定</span>
+      <button class="menuClose" id="menuClose" type="button" aria-label="設定を閉じる">×</button>
+    </div>
+
+    <div class="menuRow">
+      <div class="menuRowHead">
+        <label for="shutterRange">横穴シャッター（奥→手前）</label>
+        <span class="menuVal" id="shutterVal">40%</span>
+      </div>
+      <input class="menuRange" id="shutterRange" type="range" min="0" max="100" step="1" value="40" aria-label="横穴シャッター（0〜100%・1%刻み）">
+      <div class="menuFine">
+        <button type="button" id="shutterMinus" aria-label="シャッターを1%戻す">−1%</button>
+        <input class="menuNum" id="shutterNum" type="number" min="0" max="100" step="1" value="40" inputmode="numeric" aria-label="横穴シャッター（0〜100%の数値入力）">
+        <span class="menuNumUnit">%</span>
+        <button type="button" id="shutterPlus" aria-label="シャッターを1%進める">＋1%</button>
+      </div>
+      <div class="menuHint" id="shutterHint">閉じ具合 40% ／ FPO目安 約41%</div>
+      <div class="menuChips" id="shutterChips">
+        <button type="button" data-shutter="0">全開</button>
+        <button type="button" data-shutter="25">25%</button>
+        <button type="button" data-shutter="50">50%</button>
+        <button type="button" data-shutter="75">75%</button>
+        <button type="button" data-shutter="100">全閉</button>
+      </div>
+    </div>
+
+    <div class="menuRow">
+      <div class="menuRowHead">
+        <label for="autoRateInput">オート投入速度</label>
+        <span class="menuVal" id="autoRateVal">10 枚/秒</span>
+      </div>
+      <div class="menuNumRow">
+        <input class="menuNum" id="autoRateInput" type="number" min="1" max="40" step="0.5" value="10" inputmode="decimal" aria-label="オート投入速度（1秒あたりの枚数）">
+        <span class="menuNumUnit">枚/秒（1〜40）</span>
+      </div>
+      <div class="menuHint">AUTOボタンの投入間隔 ＝ 1 ÷ 枚数（初期値 10枚/秒＝0.1秒間隔）</div>
+    </div>
+  </div>
+</div>
+
+<script src="engine.js"></script>
+<script>
+(function () {
+  'use strict';
+  var E = window.MedalPusherEngine;
+  if (!E) return;
+  var CFG = E.CFG;
+  var FACES = E.FACES;
+
+  // ============================================================
+  // localStorage: 項目ごとに別キー。起動時は読み込むだけで上書きしない
+  // ============================================================
+  var K = {
+    held: 'medal-pusher.v1.held',
+    totalWin: 'medal-pusher.v1.totalWin',
+    totalIn: 'medal-pusher.v1.totalIn',
+    outCount: 'medal-pusher.v1.outCount',
+    totalSpins: 'medal-pusher.v1.totalSpins',
+    jackpots: 'medal-pusher.v1.jackpots',
+    rescues: 'medal-pusher.v1.rescues',
+    muted: 'medal-pusher.v1.muted',
+    // 内部状態（P/O計算・SevenBonus・JPプール）
+    mfIn: 'medal-pusher.v1.mfIn',
+    mfOut: 'medal-pusher.v1.mfOut',
+    mfSeven: 'medal-pusher.v1.mfSeven',
+    mfBronze: 'medal-pusher.v1.mfBronze',
+    mfSilver: 'medal-pusher.v1.mfSilver',
+    mfGold: 'medal-pusher.v1.mfGold',
+    mfLowRecover: 'medal-pusher.v1.mfLowRecover',
+    // 設定メニュー（追加キー：既存の15件はそのまま、後ろに追加するだけ）
+    shutter: 'medal-pusher.v1.shutter',       // 横穴シャッター 0〜100（%）
+    autoRate: 'medal-pusher.v1.autoRate'      // オート投入速度（枚/秒）
+  };
+  function lsGet(k) { try { return window.localStorage.getItem(k); } catch (e) { return null; } }
+  function lsSet(k, v) { try { window.localStorage.setItem(k, String(v)); } catch (e) {} }
+  function lsNum(k, def) {
+    var s = lsGet(k);
+    if (s === null || s === '') return def;
+    var n = Number(s);
+    return isFinite(n) ? n : def;
+  }
+  function lsHas(k) { var s = lsGet(k); return s !== null && s !== ''; }
+
+  var totalInSaved = lsNum(K.totalIn, 0);
+  var totalWinSaved = lsNum(K.totalWin, 0);
+  // 横穴シャッター（0〜100%, 既定 40% = CFG.SHUTTER_DEFAULT 0.40）とオート投入速度（枚/秒, 既定 10 = AUTO_INTERVAL 0.1秒）
+  var shutterSaved = Math.max(0, Math.min(100, Math.round(lsNum(K.shutter, Math.round(CFG.SHUTTER_DEFAULT * 100)))));
+  var autoRate = lsNum(K.autoRate, CFG.AUTO_RATE_DEFAULT);
+  if (!isFinite(autoRate) || autoRate <= 0) autoRate = CFG.AUTO_RATE_DEFAULT;
+  autoRate = Math.round(Math.max(CFG.AUTO_RATE_MIN, Math.min(CFG.AUTO_RATE_MAX, autoRate)) * 10) / 10;
+  CFG.AUTO_INTERVAL = 1 / autoRate;
+  var state = E.createState({
+    held: lsNum(K.held, CFG.START_HELD),
+    totalWin: totalWinSaved,
+    totalIn: totalInSaved,
+    outCount: lsNum(K.outCount, 0),
+    totalSpins: lsNum(K.totalSpins, 0),
+    jackpots: lsNum(K.jackpots, 0),
+    rescues: lsNum(K.rescues, 0),
+    // 内部値が無い保存データでは既存の累計から引き継ぐ（INはIN初期200枚を加算）
+    mfIn: lsHas(K.mfIn) ? lsNum(K.mfIn, totalInSaved + CFG.MF_INIT_IN) : totalInSaved + CFG.MF_INIT_IN,
+    mfOut: lsHas(K.mfOut) ? lsNum(K.mfOut, totalWinSaved) : totalWinSaved,
+    mfSeven: lsNum(K.mfSeven, CFG.MF_SEVEN_INIT),
+    mfBronze: lsNum(K.mfBronze, CFG.MF_JP_BRONZE_INIT),
+    mfSilver: lsNum(K.mfSilver, CFG.MF_JP_SILVER_INIT),
+    mfGold: lsNum(K.mfGold, CFG.MF_JP_GOLD_INIT),
+    mfLowRecover: lsNum(K.mfLowRecover, 0),
+    shutter: shutterSaved / 100
+  });
+  var muted = lsGet(K.muted) === '1';
+
+  var saveTimer = null;
+  var saveDirty = false;
+  function writeAll() {
+    lsSet(K.held, state.held);
+    lsSet(K.totalWin, state.totalWin);
+    lsSet(K.totalIn, state.totalIn);
+    lsSet(K.outCount, state.outCount);
+    lsSet(K.totalSpins, state.totalSpins);
+    lsSet(K.jackpots, state.jackpots);
+    lsSet(K.rescues, state.rescues);
+    lsSet(K.mfIn, state.mfIn);
+    lsSet(K.mfOut, state.mfOut);
+    lsSet(K.mfSeven, state.mfSeven);
+    lsSet(K.mfBronze, state.mfBronze);
+    lsSet(K.mfSilver, state.mfSilver);
+    lsSet(K.mfGold, state.mfGold);
+    lsSet(K.mfLowRecover, state.mfLowRecover);
+    lsSet(K.shutter, Math.round((state.shutter || 0) * 100));
+    lsSet(K.autoRate, autoRate);
+    saveDirty = false;
+  }
+  function saveSoon() {
+    saveDirty = true;
+    if (saveTimer) return;
+    saveTimer = setTimeout(function () { saveTimer = null; if (saveDirty) writeAll(); }, 300);
+  }
+  function flushNow() {
+    if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
+    if (saveDirty) writeAll();
+  }
+  window.addEventListener('pagehide', flushNow);
+  document.addEventListener('visibilitychange', function () { if (document.hidden) flushNow(); });
+
+  // ============================================================
+  // サウンド
+  //   PC/Android 等で AudioContext が使える環境: WebAudio 合成音（tone）
+  //   iPhone のミニアプリ画面: AudioContext が機能せず無音になるため、
+  //     フォルダ内の音声（sfx_*.mp3）を <audio> プールで再生する。
+  //   どちらもユーザーのタップ（touchstart/touchend/pointerdown/click）でアンロックする。
+  // ============================================================
+  var AC = window.AudioContext || window.webkitAudioContext;
+  var actx = null;
+  var audioElOk = (typeof Audio !== 'undefined');
+  var SFX = {
+    spin: 'sfx_spin.mp3', triple: 'sfx_triple.mp3', seven: 'sfx_seven.mp3',
+    ball: 'sfx_ball.mp3', ballRed: 'sfx_ball_red.mp3', ballGold: 'sfx_ball_gold.mp3',
+    ballWin: 'sfx_ball_win.mp3', ballWinRed: 'sfx_ball_win_red.mp3', ballWinGold: 'sfx_ball_win_gold.mp3'
+  };
+  var SFX_POOL = 1;
+  var sfxPools = {};
+  var sfxUnlocked = false;
+  function sfxPool(name) {
+    if (!audioElOk || !SFX[name]) return null;
+    if (!sfxPools[name]) {
+      var arr = [];
+      for (var i = 0; i < SFX_POOL; i++) {
+        try { var a = new Audio(SFX[name]); a.preload = 'auto'; a.volume = 0.9; arr.push(a); } catch (e) {}
+      }
+      arr._i = 0;
+      sfxPools[name] = arr;
+    }
+    return sfxPools[name];
+  }
+  function playSfx(name) {
+    if (muted) return;
+    var pool = sfxPool(name);
+    if (!pool || !pool.length) return;
+    pool._i = (pool._i + 1) % pool.length;
+    var el = pool[pool._i];
+    try { el.currentTime = 0; var pr = el.play(); if (pr && pr.catch) pr.catch(function () {}); } catch (e) {}
+  }
+  function webAudioOn() { return !!(actx && actx.state === 'running'); }
+  function audioUnlock() {
+    if (AC) {
+      if (!actx) { try { actx = new AC(); } catch (e) { actx = null; } }
+      if (actx && actx.state === 'suspended') { try { actx.resume(); } catch (e) {} }
+    }
+    // iPhone 等: タップの中で <audio> を一斉に再生→停止して、以降の再生を許可させる（初回のみ）
+    if (audioElOk && !sfxUnlocked) {
+      sfxUnlocked = true;
+      for (var k in SFX) {
+        var pool = sfxPool(k);
+        if (!pool) continue;
+        for (var j = 0; j < pool.length; j++) {
+          (function (el) {
+            try {
+              el.muted = true; el.currentTime = 0;
+              var pr = el.play();
+              if (pr && pr.then) pr.then(function () { try { el.pause(); el.currentTime = 0; el.muted = false; } catch (e) {} }).catch(function () { try { el.muted = false; } catch (e) {} });
+              else setTimeout(function () { try { el.pause(); el.muted = false; } catch (e) {} }, 30);
+            } catch (e) { try { el.muted = false; } catch (e2) {} }
+          })(pool[j]);
+        }
+      }
+    }
+  }
+  // WebAudio の音量は 2.6倍（0.03〜0.07 → 0.08〜0.18）に引き上げ
+  function tone(freq, dur, type, vol, when, freq2) {
+    if (!webAudioOn() || muted) return;
+    try {
+      var v = Math.min(0.18, Math.max(0.001, (vol || 0.05) * 2.6));
+      var t0 = actx.currentTime + (when || 0);
+      var osc = actx.createOscillator();
+      var g = actx.createGain();
+      osc.type = type || 'square';
+      osc.frequency.setValueAtTime(Math.max(20, freq), t0);
+      if (freq2) osc.frequency.exponentialRampToValueAtTime(Math.max(20, freq2), t0 + dur);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(Math.max(0.0002, v), t0 + 0.006);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      osc.connect(g);
+      g.connect(actx.destination);
+      osc.start(t0);
+      osc.stop(t0 + dur + 0.03);
+    } catch (e) {}
+  }
+  function jackpotSound() {
+    if (!webAudioOn()) { playSfx('seven'); return; }
+    var notes = [523, 659, 784, 1047, 1319, 1568, 2093];
+    for (var i = 0; i < notes.length; i++) {
+      tone(notes[i], 0.14, 'square', 0.045, i * 0.075, notes[i] * 1.01);
+      tone(notes[i] / 2, 0.14, 'triangle', 0.05, i * 0.075);
+    }
+    tone(1047, 0.5, 'triangle', 0.05, 0.56, 1047);
+  }
+  // iOS(WKWebView) の音声アンロック: touchstart / touchend / pointerdown / click のすべてで
+  ['touchstart', 'touchend', 'pointerdown', 'click'].forEach(function (evName) {
+    window.addEventListener(evName, audioUnlock, { passive: true, capture: true });
+  });
+
+  // ============================================================
+  // 描画のセットアップ（擬似3Dパースペクティブ：上から見下ろすカメラ）
+  // ============================================================
+  var canvas = document.getElementById('field');
+  var wrap = canvas.parentElement;
+  var ctx = canvas.getContext('2d');
+  var cssW = 360, cssH = 460, dpr = 1;
+  var view = { cx: 0, K: 0, KLIFT: 0, ZR: 0.20, yBack: 0, yFront: 0, V: 0, cy0: 0, ASP0: 0.94 };
+
+  function computeView() {
+    view.cx = cssW / 2;
+    // 縦長テーブル化（D=2.10）に合わせた投影：パースは弱め（奥は 1/(1+ZR) = 0.833 に縮む）
+    view.ZR = 0.20;
+    // 盤面の投影縦横比（同じ物理距離の画面縦/横）：(dsy/dy)/(dsx/dx) = ASP0 * invz
+    //   手前 invz=1 → 0.94、奥 invz=1/1.20 → 0.78。メダルの楕円も同じ比率で描き、盤面にピタッと重ねる
+    view.ASP0 = 0.94;
+    var D = CFG.D;
+    var trayH = Math.max(48, cssH * 0.235);  // 手前の WIN トレイ（輪っかチャッカーを収める）
+    var topH = Math.max(22, cssH * 0.05);    // 奥の余白（マーキー）
+    // 幅：盤面の手前幅 2*FIELD_X*K が cssW の約 88% に収まる K
+    var kByW = cssW * 0.44 / CFG.FIELD_X;
+    // 高さ：盤面の画面上の奥行き = ASP0 * D * K / (1 + ZR) が収まる K
+    var kByH = (cssH - trayH - topH) * (1 + view.ZR) / (view.ASP0 * D);
+    view.K = Math.max(60, Math.min(kByW, kByH));
+    var depthPx = view.ASP0 * D * view.K / (1 + view.ZR);
+    view.yFront = cssH - trayH;              // 手前エッジの画面 y
+    view.yBack = view.yFront - depthPx;      // 奥の端の画面 y
+    var zb = 1 + view.ZR;
+    view.V = (view.yFront - view.yBack) * zb / view.ZR;
+    view.cy0 = view.yFront - view.V;
+    view.KLIFT = view.K * 0.55;      // 高さ1あたりの持ち上げピクセル（さらに上から見下ろしなので控えめ）
+  }
+
+  function resize() {
+    var r = wrap.getBoundingClientRect();
+    var w = Math.max(240, Math.round(r.width));
+    var h = Math.max(220, Math.round(r.height));
+    var d = Math.min(window.devicePixelRatio || 1, 3);
+    var pw = Math.round(w * d), ph = Math.round(h * d);
+    // 大きさが本当に変わったときだけ Canvas を作り直す。
+    //   canvas.width / height への代入は描画を消してしまうので、同じ値なら触らない（チカチカ防止）。
+    if (w === cssW && h === cssH && d === dpr && canvas.width === pw && canvas.height === ph) return false;
+    cssW = w; cssH = h; dpr = d;
+    canvas.width = pw;
+    canvas.height = ph;
+    computeView();
+    return true;
+  }
+  if (window.ResizeObserver) {
+    new ResizeObserver(function () {
+      if (resize()) render();   // 変わったときは次の frame を待たず、その場で描き直す
+    }).observe(wrap);
+  }
+  window.addEventListener('resize', function () { if (resize()) render(); });
+  window.addEventListener('orientationchange', function () { setTimeout(function () { if (resize()) render(); }, 150); });
+
+  var _q = { sx: 0, sy: 0, invz: 1, t: 0 };
+  function proj(x, y, h, out) {
+    var t = y / CFG.D;
+    var z = 1 + view.ZR * (1 - t);
+    if (z < 0.35) z = 0.35;
+    var invz = 1 / z;
+    out.sx = view.cx + x * view.K * invz;
+    out.sy = view.cy0 + view.V * invz - (h || 0) * view.KLIFT * invz;
+    out.invz = invz;
+    out.t = t;
+    return out;
+  }
+  function P(x, y, h) {
+    return proj(x, y, h, { sx: 0, sy: 0, invz: 1, t: 0 });
+  }
+  function quadPath(pts) {
+    var q = _q;
+    ctx.beginPath();
+    for (var i = 0; i < pts.length; i++) {
+      proj(pts[i][0], pts[i][1], pts[i][2] || 0, q);
+      if (i === 0) ctx.moveTo(q.sx, q.sy); else ctx.lineTo(q.sx, q.sy);
+    }
+    ctx.closePath();
+  }
+  function fieldText(text, x, y, worldSize, color, glow) {
+    var q = proj(x, y, 0, _q);
+    var px = worldSize * view.K * q.invz;
+    ctx.save();
+    ctx.font = '700 ' + Math.max(8, px).toFixed(1) + 'px "Barlow Condensed", "Pretendard", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    if (glow) { ctx.shadowColor = glow; ctx.shadowBlur = 8; }
+    ctx.fillStyle = color;
+    ctx.fillText(text, q.sx, q.sy);
+    ctx.restore();
+  }
+
+  function drawBackground() {
+    var g = ctx.createLinearGradient(0, 0, 0, cssH);
+    g.addColorStop(0, '#43121a');
+    g.addColorStop(0.32, '#260b10');
+    g.addColorStop(0.75, '#150608');
+    g.addColorStop(1, '#0a0304');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, cssW, cssH);
+
+    var rg = ctx.createRadialGradient(view.cx, cssH * 0.06, 4, view.cx, cssH * 0.06, cssW * 0.85);
+    rg.addColorStop(0, 'rgba(255,178,84,0.26)');
+    rg.addColorStop(0.35, 'rgba(255,120,60,0.07)');
+    rg.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = rg;
+    ctx.fillRect(0, 0, cssW, cssH);
+
+    // 奥のマーキーランプ
+    var n = 9;
+    var yLamp = Math.max(14, view.yBack * 0.24);   // 盤面の奥（上部の余白）に寄せる
+    for (var i = 0; i < n; i++) {
+      var lx = view.cx + (i - (n - 1) / 2) * (cssW * 0.085);
+      var lr = Math.max(2.2, cssW * 0.008);
+      var pulse = 0.35 + 0.35 * Math.sin(state.time * 2.2 + i * 0.9);
+      ctx.beginPath();
+      ctx.arc(lx, yLamp, lr * 1.9, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255,170,60,' + (0.16 * pulse).toFixed(3) + ')';
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(lx, yLamp, lr, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255,214,120,' + (0.55 + pulse * 0.4).toFixed(3) + ')';
+      ctx.fill();
+    }
+  }
+
+  // 手前の受け皿（WIN トレイ）とフロントの化粧板
+  function drawTray() {
+    var D = CFG.D, X = CFG.FIELD_X;
+    var fl = P(-X, D, 0), fr = P(X, D, 0);
+    var boardH = Math.max(8, cssH * 0.022);
+    var trayTop = fl.sy + boardH;
+
+    var tg = ctx.createLinearGradient(0, trayTop, 0, cssH);
+    tg.addColorStop(0, '#2b0d10');
+    tg.addColorStop(0.25, '#3d1418');
+    tg.addColorStop(1, '#0c0405');
+    ctx.fillStyle = tg;
+    ctx.fillRect(0, trayTop, cssW, Math.max(0, cssH - trayTop));
+
+    // 筐体の左右端（CABINET_X）と盤面の左右端（FIELD_X）に合わせて、
+    // 受け皿のクロームレールを盤面の縁のすぐ外側に置く（縦長テーブルの左右の余白を筐体パネルで埋める）
+    var CL = P(-CFG.CABINET_X, D, 0).sx, CR = P(CFG.CABINET_X, D, 0).sx;
+    var rim = Math.max(5, cssW * 0.017);
+    var cg = ctx.createLinearGradient(0, trayTop, 0, cssH);
+    cg.addColorStop(0, '#f0f4f9'); cg.addColorStop(0.4, '#a8b4c4'); cg.addColorStop(0.75, '#5f6b7b'); cg.addColorStop(1, '#39414d');
+    ctx.fillStyle = cg;
+    ctx.fillRect(fl.sx - rim, trayTop, rim, cssH - trayTop);
+    ctx.fillRect(fr.sx, trayTop, rim, cssH - trayTop);
+
+    // 盤面の真下の受け皿（WIN トレイ）と、その左右の筐体パネル
+    var sg = ctx.createLinearGradient(0, trayTop, 0, cssH);
+    sg.addColorStop(0, 'rgba(0,0,0,0.55)');
+    sg.addColorStop(0.4, 'rgba(0,0,0,0.05)');
+    sg.addColorStop(1, 'rgba(0,0,0,0.45)');
+    ctx.fillStyle = sg;
+    ctx.fillRect(fl.sx, trayTop, fr.sx - fl.sx, cssH - trayTop);
+
+    ctx.fillStyle = '#12060a';
+    ctx.fillRect(CL, trayTop, Math.max(0, fl.sx - rim - CL), cssH - trayTop);
+    ctx.fillRect(fr.sx + rim, trayTop, Math.max(0, CR - fr.sx - rim), cssH - trayTop);
+    ctx.fillStyle = 'rgba(207,216,228,0.55)';
+    ctx.fillRect(CL - 1, trayTop, 2, cssH - trayTop);
+    ctx.fillRect(CR - 1, trayTop, 2, cssH - trayTop);
+
+    var wy = Math.min(cssH - 10, trayTop + (cssH - trayTop) * 0.88);
+    ctx.save();
+    ctx.font = '700 ' + Math.max(12, cssW * 0.045).toFixed(1) + 'px "Barlow Condensed", "Pretendard", sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = 'rgba(255,200,74,0.16)';
+    ctx.fillText('W I N', view.cx, wy);
+    ctx.restore();
+
+    // フロントの板
+    ctx.fillStyle = '#1a0a0c';
+    ctx.fillRect(0, fl.sy, cssW, boardH + 1);
+    var bg = ctx.createLinearGradient(0, fl.sy, 0, fl.sy + boardH);
+    bg.addColorStop(0, 'rgba(255,200,74,0.6)');
+    bg.addColorStop(0.35, 'rgba(120,40,30,0.42)');
+    bg.addColorStop(1, 'rgba(0,0,0,0.45)');
+    ctx.fillStyle = bg;
+    ctx.fillRect(fl.sx - 4, fl.sy, fr.sx - fl.sx + 8, boardH * 0.6);
+
+    if (state.winFlash > 0) {
+      var a = Math.min(1, state.winFlash / 0.35);
+      ctx.fillStyle = 'rgba(255,215,110,' + (0.24 * a).toFixed(3) + ')';
+      ctx.fillRect(fl.sx - 4, fl.sy - 1, fr.sx - fl.sx + 8, boardH + 3);
+    }
+
+    drawChute();
+    drawRing();
+  }
+
+  // 下段手前の落ち口中央（|x| <= CHUCK_W）から輪っかチャッカー（RING_Y）へ伸びるスロープ（シュート）
+  //   ここに乗ったメダルは斜面を滑り落ちて、そのまま輪っかをくぐる（物理・通過判定も同じ形）。
+  function drawChute() {
+    var D = CFG.D, RY = CFG.RING_Y, N = 10;
+    var WALL = 0.05;                      // ガイドレールの立ち上がり
+    var i, s, yy;
+    var topS = P(0, D, CFG.LEDGE_H).sy, endS = P(0, RY, -CFG.RING_H).sy;
+
+    // 1) 落ち影
+    ctx.beginPath();
+    for (i = 0; i <= N; i++) { yy = D + (RY - D) * i / N; var qa = proj(-E.chuteHalf(yy) * 1.16, yy, E.chuteHeight(yy) - 0.03, _q); if (i === 0) ctx.moveTo(qa.sx, qa.sy); else ctx.lineTo(qa.sx, qa.sy); }
+    for (i = N; i >= 0; i--) { yy = D + (RY - D) * i / N; var qb = proj(E.chuteHalf(yy) * 1.16, yy, E.chuteHeight(yy) - 0.03, _q); ctx.lineTo(qb.sx, qb.sy); }
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(0,0,0,0.5)';
+    ctx.fill();
+
+    // 2) シュートの床（落ち口から輪っかへ下る面）
+    function bedPath() {
+      ctx.beginPath();
+      for (i = 0; i <= N; i++) { yy = D + (RY - D) * i / N; var q1 = proj(-E.chuteHalf(yy), yy, E.chuteHeight(yy), _q); if (i === 0) ctx.moveTo(q1.sx, q1.sy); else ctx.lineTo(q1.sx, q1.sy); }
+      for (i = N; i >= 0; i--) { yy = D + (RY - D) * i / N; var q2 = proj(E.chuteHalf(yy), yy, E.chuteHeight(yy), _q); ctx.lineTo(q2.sx, q2.sy); }
+      ctx.closePath();
+    }
+    bedPath();
+    var sg = ctx.createLinearGradient(0, topS, 0, endS + 1);
+    sg.addColorStop(0, '#a8c9ec');
+    sg.addColorStop(0.45, '#5d8fc4');
+    sg.addColorStop(1, '#254768');
+    ctx.fillStyle = sg;
+    ctx.fill();
+
+    ctx.save();
+    bedPath();
+    ctx.clip();
+    // 等高ライン
+    for (i = 1; i < N; i++) {
+      yy = D + (RY - D) * i / N;
+      var la = P(-E.chuteHalf(yy), yy, E.chuteHeight(yy)), lb = P(E.chuteHalf(yy), yy, E.chuteHeight(yy));
+      ctx.beginPath(); ctx.moveTo(la.sx, la.sy); ctx.lineTo(lb.sx, lb.sy);
+      ctx.strokeStyle = 'rgba(255,255,255,0.13)'; ctx.lineWidth = 1; ctx.stroke();
+    }
+    // 下り方向（輪っかへ）の山型矢印
+    for (i = 1; i <= 3; i++) {
+      yy = D + (RY - D) * (i / 4);
+      var aw = E.chuteHalf(yy) * 0.52;
+      var a1 = proj(-aw, yy - 0.011, E.chuteHeight(yy - 0.011), _q);
+      var a2 = proj(0, yy + 0.011, E.chuteHeight(yy + 0.011), _q);
+      var a3 = proj(aw, yy - 0.011, E.chuteHeight(yy - 0.011), _q);
+      ctx.beginPath(); ctx.moveTo(a1.sx, a1.sy); ctx.lineTo(a2.sx, a2.sy); ctx.lineTo(a3.sx, a3.sy);
+      ctx.strokeStyle = 'rgba(255,222,124,0.92)';
+      ctx.lineWidth = Math.max(1.5, cssW * 0.0045);
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.stroke();
+    }
+    ctx.restore();
+
+    // 3) 左右のガイドレール
+    for (s = -1; s <= 1; s += 2) {
+      ctx.beginPath();
+      for (i = 0; i <= N; i++) { yy = D + (RY - D) * i / N; var r1 = proj(s * E.chuteHalf(yy), yy, E.chuteHeight(yy) + WALL, _q); if (i === 0) ctx.moveTo(r1.sx, r1.sy); else ctx.lineTo(r1.sx, r1.sy); }
+      for (i = N; i >= 0; i--) { yy = D + (RY - D) * i / N; var r2 = proj(s * E.chuteHalf(yy), yy, E.chuteHeight(yy), _q); ctx.lineTo(r2.sx, r2.sy); }
+      ctx.closePath();
+      var wg = ctx.createLinearGradient(0, topS - 4, 0, endS + 1);
+      wg.addColorStop(0, '#f7fbff');
+      wg.addColorStop(0.5, '#a9b9cc');
+      wg.addColorStop(1, '#5d6c7f');
+      ctx.fillStyle = wg;
+      ctx.fill();
+      // レールの天辺（クローム）
+      ctx.beginPath();
+      for (i = 0; i <= N; i++) { yy = D + (RY - D) * i / N; var t1 = proj(s * E.chuteHalf(yy), yy, E.chuteHeight(yy) + WALL, _q); if (i === 0) ctx.moveTo(t1.sx, t1.sy); else ctx.lineTo(t1.sx, t1.sy); }
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = Math.max(1.5, cssW * 0.005); ctx.lineJoin = 'round'; ctx.stroke();
+      // 内側の金ライン
+      ctx.beginPath();
+      for (i = 0; i <= N; i++) { yy = D + (RY - D) * i / N; var g1 = proj(s * (E.chuteHalf(yy) - 0.014), yy, E.chuteHeight(yy) + 0.002, _q); if (i === 0) ctx.moveTo(g1.sx, g1.sy); else ctx.lineTo(g1.sx, g1.sy); }
+      ctx.strokeStyle = 'rgba(255,205,90,0.88)'; ctx.lineWidth = Math.max(1.2, cssW * 0.0035); ctx.stroke();
+    }
+
+    // 4) 入口の縁（落ち口の中央に重なる金色の門）
+    var m0 = P(-CFG.CHUCK_W, D, CFG.LEDGE_H), m1 = P(CFG.CHUCK_W, D, CFG.LEDGE_H);
+    ctx.beginPath(); ctx.moveTo(m0.sx, m0.sy); ctx.lineTo(m1.sx, m1.sy);
+    ctx.strokeStyle = 'rgba(255,224,130,0.98)'; ctx.lineWidth = Math.max(2, cssW * 0.007); ctx.lineCap = 'round'; ctx.stroke();
+
+    // 5) チャッカー通過時の光
+    if (state.chuckFlash > 0) {
+      var fa = Math.min(1, state.chuckFlash / 0.4);
+      ctx.save();
+      bedPath();
+      ctx.fillStyle = 'rgba(255,228,140,' + (0.5 * fa).toFixed(3) + ')';
+      ctx.shadowColor = 'rgba(255,220,120,0.95)'; ctx.shadowBlur = 16;
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  // WIN 回収エリア中央の輪っかチャッカー（メダルがくぐると光ってスロットが回る）
+  function drawRing() {
+    var q = proj(0, CFG.RING_Y, -CFG.RING_H, _q);
+    var sx = q.sx, sy = q.sy;
+    var rx = CFG.CHUCK_W * view.K * q.invz;
+    var ry = rx * 0.68;
+    var flash = Math.max(state.chuckFlash > 0 ? Math.min(1, state.chuckFlash / 0.4) : 0, Math.min(1, state.jpcFlash || 0));
+    ctx.save();
+    // 落ち影
+    ctx.beginPath();
+    ctx.ellipse(sx, sy + ry * 0.20, rx * 1.16, ry * 1.04, 0, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(0,0,0,0.5)';
+    ctx.fill();
+    // 外輪（クロームのリング）
+    var og = ctx.createLinearGradient(sx - rx, sy - ry, sx + rx, sy + ry);
+    og.addColorStop(0, '#f7fafe');
+    og.addColorStop(0.3, '#aebdd0');
+    og.addColorStop(0.55, '#5e6d80');
+    og.addColorStop(0.8, '#c7d2df');
+    og.addColorStop(1, '#eef3f9');
+    ctx.beginPath();
+    ctx.ellipse(sx, sy, rx, ry, 0, 0, Math.PI * 2);
+    ctx.fillStyle = og;
+    ctx.fill();
+    // 内側のくぐり穴
+    var ig = ctx.createRadialGradient(sx, sy - ry * 0.2, 1, sx, sy, rx * 0.70);
+    ig.addColorStop(0, '#050203');
+    ig.addColorStop(0.65, '#1b0a0b');
+    ig.addColorStop(1, '#3a1712');
+    ctx.beginPath();
+    ctx.ellipse(sx, sy, rx * 0.70, ry * 0.70, 0, 0, Math.PI * 2);
+    ctx.fillStyle = ig;
+    ctx.fill();
+    // 内縁の金の光
+    ctx.beginPath();
+    ctx.ellipse(sx, sy, rx * 0.70, ry * 0.70, 0, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(255,200,74,' + (0.45 + flash * 0.55).toFixed(3) + ')';
+    ctx.lineWidth = Math.max(1.5, rx * 0.09);
+    ctx.stroke();
+    // 上面のハイライト
+    ctx.beginPath();
+    ctx.ellipse(sx, sy, rx * 0.86, ry * 0.86, 0, Math.PI * 1.08, Math.PI * 1.62);
+    ctx.strokeStyle = 'rgba(255,252,235,0.8)';
+    ctx.lineWidth = Math.max(1, rx * 0.07);
+    ctx.stroke();
+    // START の文字（轮っかの穴の中）
+    ctx.font = '700 ' + Math.max(8, rx * 0.30).toFixed(1) + 'px "Barlow Condensed", "Pretendard", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = 'rgba(255,215,110,' + (0.7 + flash * 0.3).toFixed(3) + ')';
+    ctx.fillText('START', sx, sy);
+    if (flash > 0) {
+      ctx.shadowColor = 'rgba(255,220,120,0.95)';
+      ctx.shadowBlur = 18;
+      ctx.beginPath();
+      ctx.ellipse(sx, sy, rx * 1.04, ry * 1.04, 0, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(255,236,160,' + (0.95 * flash).toFixed(3) + ')';
+      ctx.lineWidth = Math.max(2.5, rx * 0.14);
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+      ctx.beginPath();
+      ctx.ellipse(sx, sy, rx * (1.10 + (1 - flash) * 0.5), ry * (1.10 + (1 - flash) * 0.5), 0, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(255,220,130,' + (0.55 * flash).toFixed(3) + ')';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawDeck() {
+    var D = CFG.D, X = CFG.FIELD_X;
+    quadPath([[-X, 0, 0], [X, 0, 0], [X, D, 0], [-X, D, 0]]);
+    var g = ctx.createLinearGradient(0, view.yBack, 0, view.yFront);
+    g.addColorStop(0, '#10263c');
+    g.addColorStop(0.5, '#1a3c5f');
+    g.addColorStop(1, '#2a5f91');
+    ctx.fillStyle = g;
+    ctx.fill();
+
+    ctx.save();
+    quadPath([[-X, 0, 0], [X, 0, 0], [X, D, 0], [-X, D, 0]]);
+    ctx.clip();
+    var rg = ctx.createRadialGradient(view.cx, view.yFront * 0.98, 6, view.cx, view.yFront * 0.98, cssW * 0.62);
+    rg.addColorStop(0, 'rgba(140,205,255,0.20)');
+    rg.addColorStop(0.6, 'rgba(120,180,240,0.05)');
+    rg.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = rg;
+    ctx.fillRect(0, 0, cssW, cssH);
+
+    ctx.strokeStyle = 'rgba(255,255,255,0.035)';
+    ctx.lineWidth = 1;
+    for (var i = 1; i < 14; i++) {
+      var yy = D * i / 14;
+      var a = P(-X, yy, 0), b = P(X, yy, 0);
+      ctx.beginPath(); ctx.moveTo(a.sx, a.sy); ctx.lineTo(b.sx, b.sy); ctx.stroke();
+    }
+    ctx.restore();
+
+    // 奥の縁
+    var e0 = P(-X, 0, 0), e1 = P(X, 0, 0);
+    ctx.beginPath(); ctx.moveTo(e0.sx, e0.sy); ctx.lineTo(e1.sx, e1.sy);
+    ctx.strokeStyle = 'rgba(207,216,228,0.65)'; ctx.lineWidth = 2; ctx.stroke();
+  }
+
+  function drawGutters() {
+    var S = CFG.SIDE_X, X = CFG.FIELD_X, D = CFG.D;
+    var y0 = CFG.OUT_START_Y, y1 = CFG.OUT_END_Y;
+    for (var s = -1; s <= 1; s += 2) {
+      quadPath([[s * S, y0, 0], [s * X, y0, 0], [s * X, y1, 0], [s * S, y1, 0]]);
+      var a = P(s * S, (y0 + y1) / 2, 0), b = P(s * X, (y0 + y1) / 2, 0);
+      var lg = ctx.createLinearGradient(a.sx, a.sy, b.sx, b.sy);
+      lg.addColorStop(0, '#020304');
+      lg.addColorStop(0.5, '#080b0e');
+      lg.addColorStop(0.82, '#171d24');
+      lg.addColorStop(1, '#2a3440');
+      ctx.fillStyle = lg;
+      ctx.fill();
+
+      ctx.save();
+      quadPath([[s * S, y0, 0], [s * X, y0, 0], [s * X, y1, 0], [s * S, y1, 0]]);
+      ctx.clip();
+      ctx.strokeStyle = 'rgba(90,120,150,0.18)';
+      ctx.lineWidth = 1;
+      for (var k = 0; k < 16; k++) {
+        var yy = y0 + (y1 - y0) * k / 16;
+        var p1 = P(s * S, yy, 0), p2 = P(s * X, yy + 0.05, 0);
+        ctx.beginPath(); ctx.moveTo(p1.sx, p1.sy); ctx.lineTo(p2.sx, p2.sy); ctx.stroke();
+      }
+      ctx.restore();
+
+      // フィールドとの境の光る縁
+      var e0 = P(s * S, y0, 0), e1 = P(s * S, y1, 0);
+      ctx.beginPath(); ctx.moveTo(e0.sx, e0.sy); ctx.lineTo(e1.sx, e1.sy);
+      ctx.strokeStyle = 'rgba(170,215,255,0.55)'; ctx.lineWidth = 1.5; ctx.stroke();
+      // 外側のクロームレール
+      var r0 = P(s * X, y0, 0), r1 = P(s * X, y1, 0);
+      ctx.beginPath(); ctx.moveTo(r0.sx, r0.sy); ctx.lineTo(r1.sx, r1.sy);
+      ctx.strokeStyle = '#cfd8e4'; ctx.lineWidth = Math.max(2, cssW * 0.008); ctx.stroke();
+
+      // OUT の文字（横穴だと分かるように・縦長の穴に沿って3か所）
+      for (var li = 1; li <= 3; li++) {
+        var ly = y0 + (y1 - y0) * li / 4;
+        fieldText('OUT', s * ((S + X) / 2), ly, 0.095, '#ff7a66', 'rgba(255,90,60,0.8)');
+      }
+
+      if (state.outFlash > 0) {
+        var al = Math.min(1, state.outFlash / 0.35);
+        ctx.save();
+        quadPath([[s * S, y0, 0], [s * X, y0, 0], [s * X, y1, 0], [s * S, y1, 0]]);
+        ctx.fillStyle = 'rgba(255,70,50,' + (0.35 * al).toFixed(3) + ')';
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // 横穴の手前側の終わり（エッジの手前はサイドの壁で受け止める）
+      quadPath([[s * S, y1, 0], [s * X, y1, 0], [s * X, D, 0], [s * S, D, 0]]);
+      var wa = P(s * S, (y1 + D) / 2, 0), wb = P(s * X, (y1 + D) / 2, 0);
+      var wg2 = ctx.createLinearGradient(wa.sx, wa.sy, wb.sx, wb.sy);
+      wg2.addColorStop(0, '#8ea0b5');
+      wg2.addColorStop(0.45, '#dbe5f0');
+      wg2.addColorStop(1, '#5a6a7d');
+      ctx.fillStyle = wg2;
+      ctx.fill();
+      // 横穴との境の段（クロームの壁）
+      var capA = P(s * S, y1, 0), capB = P(s * X, y1, 0);
+      ctx.beginPath(); ctx.moveTo(capA.sx, capA.sy); ctx.lineTo(capB.sx, capB.sy);
+      ctx.strokeStyle = '#f0f5fb'; ctx.lineWidth = Math.max(2, cssW * 0.006); ctx.stroke();
+      // 内側の壁ライン
+      var w0 = P(s * S, y1, 0), w1 = P(s * S, D, 0);
+      ctx.beginPath(); ctx.moveTo(w0.sx, w0.sy); ctx.lineTo(w1.sx, w1.sy);
+      ctx.strokeStyle = 'rgba(190,225,255,0.8)'; ctx.lineWidth = 1.5; ctx.stroke();
+    }
+  }
+
+  // 縦長テーブルの左右に張り出す筐体のサイドパネル（描画のみ・左右の余白を埋める）
+  function drawCabinet() {
+    var F = CFG.FIELD_X, C = CFG.CABINET_X, D = CFG.D, B = CFG.BACK_Y;
+    for (var s = -1; s <= 1; s += 2) {
+      quadPath([[s * F, B, 0], [s * C, B, 0], [s * C, D, 0], [s * F, D, 0]]);
+      var a = P(s * F, D * 0.5, 0), b = P(s * C, D * 0.5, 0);
+      var lg = ctx.createLinearGradient(a.sx, a.sy, b.sx, b.sy);
+      lg.addColorStop(0, '#3a1118');
+      lg.addColorStop(0.55, '#260c12');
+      lg.addColorStop(1, '#150609');
+      ctx.fillStyle = lg;
+      ctx.fill();
+
+      // 盤面との境のクロームライン（内側）
+      var i0 = P(s * F, B, 0), i1 = P(s * F, D, 0);
+      ctx.beginPath(); ctx.moveTo(i0.sx, i0.sy); ctx.lineTo(i1.sx, i1.sy);
+      ctx.strokeStyle = 'rgba(207,216,228,0.5)'; ctx.lineWidth = Math.max(1.5, cssW * 0.004); ctx.stroke();
+      // 外側のクロームレール
+      var o0 = P(s * C, B, 0), o1 = P(s * C, D, 0);
+      ctx.beginPath(); ctx.moveTo(o0.sx, o0.sy); ctx.lineTo(o1.sx, o1.sy);
+      ctx.strokeStyle = '#aab7c8'; ctx.lineWidth = Math.max(2, cssW * 0.006); ctx.stroke();
+      // 金の飾りライン
+      var gx = s * (F + (C - F) * 0.5);
+      var g0 = P(gx, B, 0), g1 = P(gx, D, 0);
+      ctx.beginPath(); ctx.moveTo(g0.sx, g0.sy); ctx.lineTo(g1.sx, g1.sy);
+      ctx.strokeStyle = 'rgba(255,200,74,0.35)'; ctx.lineWidth = Math.max(1, cssW * 0.003); ctx.stroke();
+      // 装飾のランプ（等間隔）
+      for (var k = 1; k <= 4; k++) {
+        var ly = B + (D - B) * k / 5;
+        var lp = P(s * (F + (C - F) * 0.78), ly, 0);
+        var lr = Math.max(1.6, cssW * 0.0055);
+        ctx.beginPath(); ctx.arc(lp.sx, lp.sy, lr * 1.8, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255,170,60,0.16)'; ctx.fill();
+        ctx.beginPath(); ctx.arc(lp.sx, lp.sy, lr, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255,214,120,0.7)'; ctx.fill();
+      }
+    }
+  }
+
+  // 左右の横穴シャッター（奥 OUT_START_Y から手前へ、閉じた割合の長さだけ金属板が伸びる）
+  //   塞がれた区間 [OUT_START_Y, shutterEndY] の横穴を、スリット模様のある金属板で覆う。
+  //   物理ではこの区間は壁（|x| <= SIDE_X）になり、開いた手前側の区間だけ OUT に落ちる。
+  function drawShutter() {
+    var sh = state.shutter || 0;
+    if (sh <= 0.001) return;
+    var S = CFG.SIDE_X, X = CFG.FIELD_X;
+    var y0 = CFG.OUT_START_Y, y1 = E.shutterEndY(sh);
+    if (y1 - y0 < 0.008) return;
+    var H = 0.050;                    // シャッター板の高さ（テーブル面から少し浮く）
+    var step = 0.052;                 // スリット間隔（奥行き方向）
+    var s, yy;
+    for (s = -1; s <= 1; s += 2) {
+      // 1) 板の天面（銀の金属）
+      quadPath([[s * S, y0, H], [s * X, y0, H], [s * X, y1, H], [s * S, y1, H]]);
+      var ia = P(s * S, (y0 + y1) / 2, H), ib = P(s * X, (y0 + y1) / 2, H);
+      var mg = ctx.createLinearGradient(ia.sx, ia.sy, ib.sx, ib.sy);
+      mg.addColorStop(0, '#dfe7f0');
+      mg.addColorStop(0.35, '#9aa9bb');
+      mg.addColorStop(0.7, '#cdd8e4');
+      mg.addColorStop(1, '#68788c');
+      ctx.fillStyle = mg;
+      ctx.fill();
+
+      // 2) スリット（横方向の溝：奥から手前へ等間隔）
+      ctx.save();
+      quadPath([[s * S, y0, H], [s * X, y0, H], [s * X, y1, H], [s * S, y1, H]]);
+      ctx.clip();
+      for (yy = y0 + step; yy < y1 - 0.004; yy += step) {
+        var a0 = P(s * S, yy, H), a1 = P(s * X, yy, H);
+        ctx.beginPath(); ctx.moveTo(a0.sx, a0.sy); ctx.lineTo(a1.sx, a1.sy);
+        ctx.strokeStyle = 'rgba(24,36,52,0.72)'; ctx.lineWidth = Math.max(1.2, cssW * 0.004); ctx.stroke();
+        var b0 = P(s * S, yy + 0.008, H), b1 = P(s * X, yy + 0.008, H);
+        ctx.beginPath(); ctx.moveTo(b0.sx, b0.sy); ctx.lineTo(b1.sx, b1.sy);
+        ctx.strokeStyle = 'rgba(255,255,255,0.42)'; ctx.lineWidth = Math.max(0.8, cssW * 0.0022); ctx.stroke();
+      }
+      ctx.restore();
+
+      // 3) 内側（テーブル側）の縁：クロームのレール（この線が壁の位置）
+      var e0 = P(s * S, y0, H), e1 = P(s * S, y1, H);
+      ctx.beginPath(); ctx.moveTo(e0.sx, e0.sy); ctx.lineTo(e1.sx, e1.sy);
+      ctx.strokeStyle = '#f3f8fd'; ctx.lineWidth = Math.max(2, cssW * 0.006); ctx.lineCap = 'round'; ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(e0.sx, e0.sy); ctx.lineTo(e1.sx, e1.sy);
+      ctx.strokeStyle = 'rgba(255,206,96,0.9)'; ctx.lineWidth = Math.max(1, cssW * 0.0026); ctx.stroke();
+
+      // 4) 外側（FIELD_X 側）の縁
+      var o0 = P(s * X, y0, H), o1 = P(s * X, y1, H);
+      ctx.beginPath(); ctx.moveTo(o0.sx, o0.sy); ctx.lineTo(o1.sx, o1.sy);
+      ctx.strokeStyle = 'rgba(40,58,82,0.9)'; ctx.lineWidth = Math.max(1.6, cssW * 0.005); ctx.stroke();
+
+      // 5) 先端（手前端 y=y1）の垂直面と取っ手
+      quadPath([[s * S, y1, H], [s * X, y1, H], [s * X, y1, 0], [s * S, y1, 0]]);
+      var f0 = P(0, y1, H), f1 = P(0, y1, 0);
+      var fg = ctx.createLinearGradient(0, f0.sy, 0, f1.sy + 1);
+      fg.addColorStop(0, '#f4f8fc');
+      fg.addColorStop(0.45, '#b4c3d5');
+      fg.addColorStop(1, '#4b5a6d');
+      ctx.fillStyle = fg;
+      ctx.fill();
+      var t0 = P(s * S, y1, H), t1 = P(s * X, y1, H);
+      ctx.beginPath(); ctx.moveTo(t0.sx, t0.sy); ctx.lineTo(t1.sx, t1.sy);
+      ctx.strokeStyle = 'rgba(255,214,110,0.95)'; ctx.lineWidth = Math.max(1.6, cssW * 0.0045); ctx.stroke();
+      // 取っ手（つまみ）
+      var hp = P(s * ((S + X) / 2), y1, H);
+      var hr = Math.max(2.4, cssW * 0.009);
+      ctx.beginPath(); ctx.arc(hp.sx, hp.sy - hr * 0.2, hr, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffd35c'; ctx.fill();
+      ctx.beginPath(); ctx.arc(hp.sx, hp.sy - hr * 0.2, hr, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(90,55,8,0.8)'; ctx.lineWidth = 1; ctx.stroke();
+    }
+  }
+
+  // 下段先端のエッジプレート（WIN 落ち口 D の手前 LEDGE_LEN が上り坂）
+  //   床の層のメダルをここでせき止め、せり上がった層のメダルだけが越えて WIN へ落ちる
+  function drawLowerEdge() {
+    var D = CFG.D, X = CFG.FIELD_X, L = CFG.LEDGE_LEN, EH = CFG.LEDGE_H;
+    var foot = D - L;
+    // エッジの奥側に落とす影
+    quadPath([[-X, foot - 0.05, 0], [X, foot - 0.05, 0], [X, foot, 0], [-X, foot, 0]]);
+    var s0 = P(0, foot - 0.05, 0), s1 = P(0, foot, 0);
+    var sg = ctx.createLinearGradient(0, s0.sy, 0, s1.sy);
+    sg.addColorStop(0, 'rgba(0,0,0,0)');
+    sg.addColorStop(1, 'rgba(0,0,0,0.35)');
+    ctx.fillStyle = sg;
+    ctx.fill();
+    // 上り坂の面
+    quadPath([[-X, foot, 0], [X, foot, 0], [X, D, EH], [-X, D, EH]]);
+    var a = P(0, foot, 0), b = P(0, D, EH);
+    var g = ctx.createLinearGradient(0, a.sy, 0, b.sy + 1);
+    g.addColorStop(0, '#6c7f96');
+    g.addColorStop(0.45, '#b8c7d8');
+    g.addColorStop(1, '#f4f8fd');
+    ctx.fillStyle = g;
+    ctx.fill();
+    // ななめストライプ（上り坂だと分かるように）
+    ctx.save();
+    quadPath([[-X, foot, 0], [X, foot, 0], [X, D, EH], [-X, D, EH]]);
+    ctx.clip();
+    ctx.strokeStyle = 'rgba(30,50,75,0.45)';
+    ctx.lineWidth = 1;
+    for (var hx = -X + 0.05; hx < X; hx += 0.11) {
+      var hs = proj(hx, foot, 0, _q);
+      var he = proj(hx + L * 0.55, D, EH, _q);
+      ctx.beginPath(); ctx.moveTo(hs.sx, hs.sy); ctx.lineTo(he.sx, he.sy); ctx.stroke();
+    }
+    ctx.restore();
+    // 頂上のクロームライン（WIN の縁）
+    var c0 = P(-X, D, EH), c1 = P(X, D, EH);
+    ctx.beginPath(); ctx.moveTo(c0.sx, c0.sy); ctx.lineTo(c1.sx, c1.sy);
+    ctx.strokeStyle = 'rgba(255,244,210,0.98)'; ctx.lineWidth = Math.max(1.8, cssW * 0.006); ctx.stroke();
+    // 中央のシュート口（|x| <= CHUCK_W）の目印：左右の金レール（下段手前のここを通ったメダルがシュートへ）
+    for (var gs = -1; gs <= 1; gs += 2) {
+      var ga = P(gs * CFG.CHUCK_W, foot, 0), gb = P(gs * CFG.CHUCK_W, D, EH);
+      ctx.beginPath(); ctx.moveTo(ga.sx, ga.sy); ctx.lineTo(gb.sx, gb.sy);
+      ctx.strokeStyle = 'rgba(255,214,110,0.95)';
+      ctx.lineWidth = Math.max(2, cssW * 0.006);
+      ctx.lineCap = 'round';
+      ctx.stroke();
+    }
+    // 上り方向の小さな山型（エッジプレートの目印）
+    for (var ei = -2; ei <= 2; ei++) {
+      if (ei === 0) continue;
+      var ex = ei * 0.34;
+      var e1 = proj(ex - 0.055, foot + L * 0.22, EH * 0.22, _q);
+      var e2 = proj(ex, foot + L * 0.72, EH * 0.72, _q);
+      var e3 = proj(ex + 0.055, foot + L * 0.22, EH * 0.22, _q);
+      ctx.beginPath();
+      ctx.moveTo(e1.sx, e1.sy); ctx.lineTo(e2.sx, e2.sy); ctx.lineTo(e3.sx, e3.sy);
+      ctx.strokeStyle = 'rgba(255,214,110,0.85)';
+      ctx.lineWidth = Math.max(1.4, cssW * 0.004);
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      ctx.stroke();
+    }
+    // 落ち口の垂直面（クローム）
+    quadPath([[X, D, EH], [X, D, 0], [-X, D, 0], [-X, D, EH]]);
+    var f0 = P(0, D, EH), f1 = P(0, D, 0);
+    var fg = ctx.createLinearGradient(0, f0.sy, 0, f1.sy + 1);
+    fg.addColorStop(0, '#f2f6fb');
+    fg.addColorStop(0.4, '#aab7c7');
+    fg.addColorStop(1, '#3f4a59');
+    ctx.fillStyle = fg;
+    ctx.fill();
+    // 金の縁取り
+    ctx.beginPath(); ctx.moveTo(c0.sx, c0.sy); ctx.lineTo(c1.sx, c1.sy);
+    ctx.strokeStyle = 'rgba(255,214,110,0.85)'; ctx.lineWidth = 1.5; ctx.stroke();
+  }
+
+  // 奥の壁（バックボード：筐体幅いっぱいに張る）
+  function drawBackWall() {
+    var X = CFG.CABINET_X, B = CFG.BACK_Y, H = CFG.WALL_H;
+    quadPath([[-X, B, 0], [-X, B, H], [X, B, H], [X, B, 0]]);
+    var a = P(0, B, 0), b = P(0, B, H);
+    var g = ctx.createLinearGradient(0, b.sy, 0, a.sy + 1);
+    g.addColorStop(0, '#1a2d45');
+    g.addColorStop(1, '#0c1624');
+    ctx.fillStyle = g;
+    ctx.fill();
+    // 天辺のクローム
+    var c0 = P(-X, B, H), c1 = P(X, B, H);
+    ctx.beginPath(); ctx.moveTo(c0.sx, c0.sy); ctx.lineTo(c1.sx, c1.sy);
+    ctx.strokeStyle = 'rgba(210,224,240,0.85)'; ctx.lineWidth = Math.max(1.5, cssW * 0.005); ctx.stroke();
+    // 金の飾りライン
+    var g0 = P(-X, B, H * 0.68), g1 = P(X, B, H * 0.68);
+    ctx.beginPath(); ctx.moveTo(g0.sx, g0.sy); ctx.lineTo(g1.sx, g1.sy);
+    ctx.strokeStyle = 'rgba(255,200,74,0.5)'; ctx.lineWidth = Math.max(1, cssW * 0.003); ctx.stroke();
+  }
+
+  // 1段プッシャー（奥の壁から前端 lip まで前後する可動板）
+  function drawPusher(st) {
+    var S = CFG.SIDE_X, BACK = CFG.BACK_Y, lip = st.lip, PH = CFG.PUSHER_H;
+
+    // 1) 前面が下のテーブルへ落とす影
+    quadPath([[-S, lip, 0], [S, lip, 0], [S, lip + 0.085, 0], [-S, lip + 0.085, 0]]);
+    var s0 = P(0, lip, 0), s1 = P(0, lip + 0.085, 0);
+    var sg = ctx.createLinearGradient(0, s0.sy, 0, s1.sy);
+    sg.addColorStop(0, 'rgba(0,0,0,0.42)');
+    sg.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = sg;
+    ctx.fill();
+
+    // 2) プッシャーの天面（BACK_Y〜lip）
+    quadPath([[-S, BACK, PH], [S, BACK, PH], [S, lip, PH], [-S, lip, PH]]);
+    var t0 = P(0, BACK, PH), t1 = P(0, lip, PH);
+    var tg = ctx.createLinearGradient(0, t0.sy, 0, t1.sy + 1);
+    tg.addColorStop(0, '#1c3554');
+    tg.addColorStop(0.6, '#28507c');
+    tg.addColorStop(1, '#3a6ea3');
+    ctx.fillStyle = tg;
+    ctx.fill();
+
+    // 天面の前進マーク（手前向きの山型）
+    ctx.save();
+    quadPath([[-S, BACK, PH], [S, BACK, PH], [S, lip, PH], [-S, lip, PH]]);
+    ctx.clip();
+    for (var k = -1; k <= 1; k++) {
+      for (var r = 0; r < 4; r++) {
+        var py = lip - 0.032 - r * 0.052;
+        if (py < BACK + 0.022) continue;
+        var ax = k * 0.44;
+        var a1 = proj(ax - 0.075, py - 0.016, PH, _q);
+        var a2 = proj(ax, py + 0.014, PH, _q);
+        var a3 = proj(ax + 0.075, py - 0.016, PH, _q);
+        ctx.beginPath(); ctx.moveTo(a1.sx, a1.sy); ctx.lineTo(a2.sx, a2.sy); ctx.lineTo(a3.sx, a3.sy);
+        ctx.strokeStyle = 'rgba(150,205,255,' + (0.55 - r * 0.11).toFixed(2) + ')';
+        ctx.lineWidth = Math.max(1.5, cssW * 0.0045);
+        ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+
+    // 3) 前面（y=lip の垂直面：クローム）
+    quadPath([[S, lip, PH], [S, lip, 0], [-S, lip, 0], [-S, lip, PH]]);
+    var f0 = P(0, lip, PH), f1 = P(0, lip, 0);
+    var fg = ctx.createLinearGradient(0, f0.sy, 0, f1.sy + 1);
+    fg.addColorStop(0, '#f2f6fb');
+    fg.addColorStop(0.4, '#bcc8d6');
+    fg.addColorStop(1, '#4a5666');
+    ctx.fillStyle = fg;
+    ctx.fill();
+
+    // 4) 前端の金の縁（押し出す面の天辺）
+    var e0 = P(-S, lip, PH), e1 = P(S, lip, PH);
+    ctx.beginPath(); ctx.moveTo(e0.sx, e0.sy); ctx.lineTo(e1.sx, e1.sy);
+    ctx.strokeStyle = 'rgba(255,214,110,0.95)';
+    ctx.lineWidth = Math.max(1.6, cssW * 0.0045);
+    ctx.stroke();
+
+    // 5) 左右のレール
+    for (var sgn = -1; sgn <= 1; sgn += 2) {
+      var l0 = P(sgn * S, BACK, PH), l1 = P(sgn * S, lip, PH);
+      ctx.beginPath(); ctx.moveTo(l0.sx, l0.sy); ctx.lineTo(l1.sx, l1.sy);
+      ctx.strokeStyle = 'rgba(205,222,245,0.9)';
+      ctx.lineWidth = Math.max(2, cssW * 0.006);
+      ctx.lineCap = 'round';
+      ctx.stroke();
+    }
+  }
+
+  // 左右の OUT の内側の縁に沿うボールガイド（浮かせた透明アクリルの柵＋クロームのガイドバー）
+  //   テーブル面から少し浮かせて、スタンドオフの支柱で支えた細長い柵。
+  //   ・薄いメダルは柵の下の隙間（GUIDE_H_BOT の下）をくぐって OUT へ落ちる
+  //     → 柵はメダルの上をまたいで描く（drawBallGuideFence は drawCoins のあと）
+  //   ・背の高いボールはバーに当たって内側にせき止められる（OUT へ落ちない）
+  //   物理判定は従来どおり：ボールは |x| <= BALL_GUIDE_X - BALL_R、メダルは対象外。
+  //   文字は書かない（見た目だけで柵だと分かるようにする）。
+  var GUIDE_H_TOP = 0.104;    // クロームバー上端の高さ（世界単位）
+  var GUIDE_H_BOT = 0.042;    // アクリル柵の下端の高さ（ここから下がメダルの通る隙間）
+  var GUIDE_HALF = 0.007;     // 柵の厚みの半分
+
+  // 柵の落ち影と、隙間の明るい筋（メダル・コインより先に描く下地）
+  function drawBallGuideBase() {
+    var GX = CFG.BALL_GUIDE_X, X = CFG.FIELD_X;
+    var y0 = CFG.BALL_GUIDE_Y0, y1 = CFG.OUT_END_Y;
+    for (var s = -1; s <= 1; s += 2) {
+      // テーブル面に落ちる柵の影（柵の外側＝OUT 側へ少しずらして、浮いている高さを出す）
+      quadPath([[s * (GX - 0.004), y0, 0], [s * (GX + 0.052), y0, 0], [s * (GX + 0.052), y1, 0], [s * (GX - 0.004), y1, 0]]);
+      var ia = P(s * (GX - 0.004), (y0 + y1) / 2, 0), ib = P(s * (GX + 0.052), (y0 + y1) / 2, 0);
+      var sg = ctx.createLinearGradient(ia.sx, ia.sy, ib.sx, ib.sy);
+      sg.addColorStop(0, 'rgba(0,0,0,0.34)');
+      sg.addColorStop(0.55, 'rgba(0,0,0,0.20)');
+      sg.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = sg;
+      ctx.fill();
+      // 柵のすぐ内側に、テーブルの光が抜ける細い筋（下に隙間があることを示す）
+      quadPath([[s * (GX - 0.020), y0, 0], [s * (GX - 0.004), y0, 0], [s * (GX - 0.004), y1, 0], [s * (GX - 0.020), y1, 0]]);
+      ctx.fillStyle = 'rgba(170,215,255,0.10)';
+      ctx.fill();
+    }
+  }
+
+  // 柵本体（メダルよりあとに描く＝メダルは柵の下をくぐる、ボールは柵にせき止められる）
+  function drawBallGuideFence() {
+    var GX = CFG.BALL_GUIDE_X;
+    var y0 = CFG.BALL_GUIDE_Y0, y1 = CFG.OUT_END_Y;
+    var TOP = GUIDE_H_TOP, BOT = GUIDE_H_BOT, hw = GUIDE_HALF;
+    var barW = Math.max(3.2, cssW * 0.0105);
+    var s, i;
+    // 支柱（スタンドオフ）の位置：縦長の柵に合わせて 5本を等間隔に
+    var pinYs = [], pinN = 5;
+    for (i = 0; i < pinN; i++) pinYs.push(y0 + 0.05 + (y1 - y0 - 0.10) * i / (pinN - 1));
+    for (s = -1; s <= 1; s += 2) {
+      // 1) 支柱：根元の座金 → 細いクロームの柱 → 頭のキャップ
+      var pw2 = Math.max(2.6, cssW * 0.008);
+      for (i = 0; i < pinYs.length; i++) {
+        var py = pinYs[i];
+        var b0 = P(s * GX, py, 0), b1 = P(s * GX, py, TOP);
+        ctx.beginPath();
+        ctx.ellipse(b0.sx, b0.sy, pw2 * 1.35, pw2 * 0.62, 0, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(16,28,44,0.72)';
+        ctx.fill();
+        ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(b0.sx, b0.sy); ctx.lineTo(b1.sx, b1.sy);
+        ctx.strokeStyle = '#36465a'; ctx.lineWidth = pw2 + 1.2; ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(b0.sx, b0.sy); ctx.lineTo(b1.sx, b1.sy);
+        ctx.strokeStyle = '#bfcedf'; ctx.lineWidth = Math.max(1.4, pw2 * 0.72); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(b0.sx - pw2 * 0.22, b0.sy); ctx.lineTo(b1.sx - pw2 * 0.22, b1.sy);
+        ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = Math.max(0.8, pw2 * 0.28); ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(b1.sx, b1.sy - 1, pw2 * 0.92, 0, Math.PI * 2);
+        ctx.fillStyle = '#e8f0f9'; ctx.fill();
+        ctx.beginPath();
+        ctx.arc(b1.sx, b1.sy - 1, pw2 * 0.92, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(40,60,85,0.7)'; ctx.lineWidth = 1; ctx.stroke();
+      }
+
+      // 2) 半透明アクリルの帯（下端 BOT 〜 上端 TOP）：下を通るメダルが透けて見える
+      var a0 = P(s * (GX - hw), y0, TOP), a1 = P(s * (GX - hw), y0, BOT);
+      var a2 = P(s * (GX - hw), y1, BOT), a3 = P(s * (GX - hw), y1, TOP);
+      ctx.beginPath();
+      ctx.moveTo(a0.sx, a0.sy); ctx.lineTo(a1.sx, a1.sy); ctx.lineTo(a2.sx, a2.sy); ctx.lineTo(a3.sx, a3.sy); ctx.closePath();
+      var ag = ctx.createLinearGradient(0, a0.sy, 0, a1.sy + 1);
+      ag.addColorStop(0, 'rgba(214,238,255,0.34)');
+      ag.addColorStop(0.55, 'rgba(140,190,232,0.16)');
+      ag.addColorStop(1, 'rgba(236,249,255,0.40)');
+      ctx.fillStyle = ag; ctx.fill();
+      // アクリルの下端ライン（＝ここから下がメダルの通る隙間）
+      ctx.beginPath(); ctx.moveTo(a1.sx, a1.sy); ctx.lineTo(a2.sx, a2.sy);
+      ctx.strokeStyle = 'rgba(228,246,255,0.95)'; ctx.lineWidth = Math.max(1.2, cssW * 0.004); ctx.stroke();
+      // 上端の光る縁
+      ctx.beginPath(); ctx.moveTo(a0.sx, a0.sy); ctx.lineTo(a3.sx, a3.sy);
+      ctx.strokeStyle = 'rgba(190,225,250,0.55)'; ctx.lineWidth = Math.max(1, cssW * 0.003); ctx.stroke();
+
+      // 3) クロームのガイドバー（上端の丸い金属パイプ）
+      var t0 = P(s * GX, y0, TOP), t1 = P(s * GX, y1, TOP);
+      ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(t0.sx, t0.sy + barW * 0.5); ctx.lineTo(t1.sx, t1.sy + barW * 0.5);
+      ctx.strokeStyle = 'rgba(20,34,52,0.95)'; ctx.lineWidth = barW; ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(t0.sx, t0.sy + barW * 0.08); ctx.lineTo(t1.sx, t1.sy + barW * 0.08);
+      ctx.strokeStyle = '#c9d6e6'; ctx.lineWidth = barW * 0.72; ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(t0.sx, t0.sy - barW * 0.22); ctx.lineTo(t1.sx, t1.sy - barW * 0.22);
+      ctx.strokeStyle = 'rgba(255,255,255,0.95)'; ctx.lineWidth = Math.max(1, barW * 0.26); ctx.stroke();
+      // 内側の金のアクセント（筐体の金縁と揃える）
+      ctx.beginPath(); ctx.moveTo(t0.sx - s * barW * 0.38, t0.sy + barW * 0.42); ctx.lineTo(t1.sx - s * barW * 0.38, t1.sy + barW * 0.42);
+      ctx.strokeStyle = 'rgba(255,206,96,0.85)'; ctx.lineWidth = Math.max(1, cssW * 0.0028); ctx.stroke();
+
+      // 4) 両端の留め具（黒いノブ）：バーの端を止める
+      for (i = 0; i < 2; i++) {
+        var ey = i === 0 ? y0 : y1;
+        var ep = P(s * GX, ey, TOP);
+        ctx.beginPath();
+        ctx.arc(ep.sx, ep.sy, Math.max(2.4, barW * 0.85), 0, Math.PI * 2);
+        ctx.fillStyle = '#1b2735'; ctx.fill();
+        ctx.beginPath();
+        ctx.arc(ep.sx - barW * 0.25, ep.sy - barW * 0.28, Math.max(0.8, barW * 0.28), 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(210,228,245,0.75)'; ctx.fill();
+      }
+    }
+  }
+
+  function drawShadows(st) {
+    var R = CFG.R;
+    for (var i = 0; i < st.coins.length; i++) {
+      var c = st.coins[i];
+      if (c.state === 'fall') continue;
+      var baseH = c.air ? c.targetH : E.lowerSurface(c.y);
+      var q = proj(c.x, c.y, baseH, _q);
+      var rr = c.ball ? CFG.BALL_R : R;
+      var rx = rr * view.K * q.invz;
+      var asp = view.ASP0 * q.invz;     // 盤面の投影アスペクトと同じ（寝た円盤）
+      var ry = rx * asp;
+      var hgt = Math.max(0, c.h - baseH);
+      var alpha = (c.ball ? 0.38 : 0.30) * (1 - Math.min(0.72, hgt * 1.1));
+      ctx.beginPath();
+      ctx.ellipse(q.sx + (c.ball ? rx * 0.16 : rx * 0.035), q.sy + ry * 0.09, rx * 1.04, ry * 1.04, 0, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(0,0,0,' + alpha.toFixed(3) + ')';
+      ctx.fill();
+    }
+  }
+
+  var drawList = [];
+  function drawCoins(st) {
+    drawList.length = 0;
+    for (var i = 0; i < st.coins.length; i++) {
+      var c = st.coins[i];
+      var q = proj(c.x, c.y, c.h, _q);
+      if (q.sy < -80 || q.sy > cssH + 80 || q.sx < -60 || q.sx > cssW + 60) continue;
+      drawList.push({ c: c, sx: q.sx, sy: q.sy, invz: q.invz, t: q.t });
+    }
+    // 奥行き y でソートして奥から描く（同じ位置なら層 z の低い方を先に＝上の層が手前）
+    // 同 y・同 z のメダルは id で順序を固定する（毎フレーム入れ替わってチラつかないように）
+    drawList.sort(function (a, b) {
+      if (a.c.y !== b.c.y) return a.c.y - b.c.y;
+      var dz = (a.c.z | 0) - (b.c.z | 0);
+      if (dz !== 0) return dz;
+      return a.c.id - b.c.id;
+    });
+    for (var k = 0; k < drawList.length; k++) drawCoin(drawList[k]);
+  }
+
+  function drawCoin(it) {
+    var c = it.c;
+    if (c.ball) { drawBall(it); return; }
+    var rx = CFG.R * view.K * it.invz;
+    if (rx < 1.2) return;
+    var asp = view.ASP0 * it.invz;  // 盤面の投影アスペクトと同じ（寝た円盤）
+    var ry = rx * asp;
+    var th = Math.max(1.0, rx * 0.17);   // 上から見下ろしなので側面は控えめ
+    var alpha = 1;
+    if (c.state === 'fall') {
+      if (c.kind === 'out') alpha = Math.max(0, 1 - c.fallT * 2.6);
+      else alpha = Math.max(0, 1 - Math.max(0, c.fallT - 0.35) * 1.6);
+      if (alpha <= 0.02) return;
+    }
+    var sx = it.sx, sy = it.sy;
+    ctx.globalAlpha = alpha;
+
+    // 側面（リム）
+    ctx.beginPath();
+    ctx.ellipse(sx, sy + th, rx, ry, 0, 0, Math.PI * 2);
+    ctx.fillStyle = '#5f3d06';
+    ctx.fill();
+
+    var bg = ctx.createLinearGradient(sx - rx, 0, sx + rx, 0);
+    bg.addColorStop(0, '#6b4607');
+    bg.addColorStop(0.22, '#c58d1c');
+    bg.addColorStop(0.5, '#e7b23a');
+    bg.addColorStop(0.78, '#9a6a12');
+    bg.addColorStop(1, '#543707');
+    ctx.fillStyle = bg;
+    ctx.fillRect(sx - rx, sy, rx * 2, th);
+
+    // 上面（金属光沢）
+    var tg = ctx.createLinearGradient(sx - rx * 0.55, sy - ry, sx + rx * 0.6, sy + ry);
+    tg.addColorStop(0, '#fff7c8');
+    tg.addColorStop(0.22, '#ffdf6e');
+    tg.addColorStop(0.52, '#f2ae2c');
+    tg.addColorStop(0.82, '#c47c12');
+    tg.addColorStop(1, '#935c0a');
+    ctx.beginPath();
+    ctx.ellipse(sx, sy, rx, ry, 0, 0, Math.PI * 2);
+    ctx.fillStyle = tg;
+    ctx.fill();
+
+    if (rx > 4.5) {
+      ctx.beginPath();
+      ctx.ellipse(sx, sy, rx * 0.70, ry * 0.70, 0, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(120, 74, 8, 0.55)';
+      ctx.lineWidth = Math.max(0.8, rx * 0.12);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.ellipse(sx, sy, rx * 0.34, ry * 0.34, 0, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255, 236, 160, 0.55)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(120, 74, 8, 0.5)';
+      ctx.lineWidth = Math.max(0.6, rx * 0.08);
+      ctx.stroke();
+    }
+
+    ctx.beginPath();
+    ctx.ellipse(sx, sy, rx * 0.86, ry * 0.86, 0, Math.PI * 1.05, Math.PI * 1.65);
+    ctx.strokeStyle = 'rgba(255, 250, 215, 0.75)';
+    ctx.lineWidth = Math.max(0.8, rx * 0.10);
+    ctx.stroke();
+
+    if (c.glint > 0 && rx > 5) {
+      var ga = Math.min(1, c.glint / 0.22);
+      var gx = sx - rx * 0.35, gy = sy - ry * 0.35;
+      var gs = rx * (0.45 + 0.25 * (1 - ga));
+      ctx.strokeStyle = 'rgba(255,255,240,' + (0.9 * ga).toFixed(3) + ')';
+      ctx.lineWidth = Math.max(0.8, rx * 0.09);
+      ctx.beginPath();
+      ctx.moveTo(gx - gs, gy); ctx.lineTo(gx + gs, gy);
+      ctx.moveTo(gx, gy - gs * 0.75); ctx.lineTo(gx, gy + gs * 0.75);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  // フィールドの物理ボール（青 = 通常 +50枚 / 赤 = レア +200枚 / 金 = 超レア +500枚 の光沢球）
+  function drawBall(it) {
+    var c = it.c;
+    var gold = !!c.gold;
+    var red = !!c.red && !gold;
+    var rx = CFG.BALL_R * view.K * it.invz;
+    if (rx < 1.5) return;
+    var alpha = 1;
+    if (c.state === 'fall') {
+      if (c.kind === 'ballout') alpha = Math.max(0, 1 - c.fallT * 2.6);
+      else alpha = Math.max(0, 1 - Math.max(0, c.fallT - 0.35) * 1.6);
+      if (alpha <= 0.02) return;
+    }
+    var cx = it.sx, cy = it.sy - rx * 0.62;   // 接地点の上に球の中心を置く
+    ctx.globalAlpha = alpha;
+    // 縁取り
+    ctx.beginPath(); ctx.arc(cx, cy, rx, 0, Math.PI * 2);
+    ctx.fillStyle = gold ? '#6b4800' : (red ? '#520606' : '#04224d'); ctx.fill();
+    // 本体（球のグラデーション）
+    var g = ctx.createRadialGradient(cx - rx * 0.34, cy - rx * 0.38, rx * 0.06, cx, cy, rx * 1.02);
+    if (gold) {
+      g.addColorStop(0, '#fffdf0');
+      g.addColorStop(0.20, '#ffe98a');
+      g.addColorStop(0.48, '#ffc62a');
+      g.addColorStop(0.78, '#d99400');
+      g.addColorStop(1, '#7a5200');
+    } else if (red) {
+      g.addColorStop(0, '#fff3ec');
+      g.addColorStop(0.20, '#ffb49c');
+      g.addColorStop(0.48, '#ff4636');
+      g.addColorStop(0.78, '#c21616');
+      g.addColorStop(1, '#5c0505');
+    } else {
+      g.addColorStop(0, '#f2fbff');
+      g.addColorStop(0.20, '#96e0ff');
+      g.addColorStop(0.48, '#2a9df2');
+      g.addColorStop(0.78, '#1264bd');
+      g.addColorStop(1, '#062e66');
+    }
+    ctx.beginPath(); ctx.arc(cx, cy, rx * 0.95, 0, Math.PI * 2);
+    ctx.fillStyle = g; ctx.fill();
+    // 白い帯（ボールだと分かる模様）
+    ctx.save();
+    ctx.beginPath(); ctx.arc(cx, cy, rx * 0.95, 0, Math.PI * 2); ctx.clip();
+    ctx.beginPath();
+    ctx.ellipse(cx, cy + rx * 0.36, rx * 1.05, rx * 0.22, -0.30, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(255,255,255,0.80)';
+    ctx.lineWidth = Math.max(1, rx * 0.12);
+    ctx.stroke();
+    ctx.restore();
+    // 額の数字（青 50 / 赤 200）
+    if (rx >= 6) {
+      ctx.save();
+      ctx.font = '700 ' + Math.max(7, rx * 0.66).toFixed(1) + 'px "Barlow Condensed", "Pretendard", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.lineWidth = Math.max(1, rx * 0.18);
+      var bLabel = gold ? '500' : (red ? '200' : '50');
+      ctx.strokeStyle = gold ? 'rgba(70,45,0,0.85)' : (red ? 'rgba(70,0,0,0.8)' : 'rgba(0,24,64,0.8)');
+      ctx.strokeText(bLabel, cx, cy - rx * 0.02);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText(bLabel, cx, cy - rx * 0.02);
+      ctx.restore();
+    }
+    // ハイライト
+    ctx.beginPath();
+    ctx.ellipse(cx - rx * 0.36, cy - rx * 0.44, rx * 0.24, rx * 0.12, -0.6, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255,255,255,0.92)'; ctx.fill();
+    // ふちの光
+    ctx.beginPath(); ctx.arc(cx, cy, rx * 0.93, Math.PI * 1.08, Math.PI * 1.62);
+    ctx.strokeStyle = gold ? 'rgba(255,246,205,0.9)' : (red ? 'rgba(255,220,205,0.85)' : 'rgba(220,245,255,0.8)');
+    ctx.lineWidth = Math.max(0.8, rx * 0.09);
+    ctx.stroke();
+    if (c.glint > 0 && rx > 5) {
+      var ga = Math.min(1, c.glint / 0.22);
+      var gx = cx - rx * 0.38, gy = cy - rx * 0.42;
+      var gs = rx * (0.42 + 0.22 * (1 - ga));
+      ctx.strokeStyle = 'rgba(255,255,255,' + (0.9 * ga).toFixed(3) + ')';
+      ctx.lineWidth = Math.max(0.8, rx * 0.08);
+      ctx.beginPath();
+      ctx.moveTo(gx - gs, gy); ctx.lineTo(gx + gs, gy);
+      ctx.moveTo(gx, gy - gs * 0.75); ctx.lineTo(gx, gy + gs * 0.75);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function drawGlass() {
+    var g = ctx.createLinearGradient(0, view.yBack, cssW, view.yFront);
+    g.addColorStop(0.28, 'rgba(255,255,255,0)');
+    g.addColorStop(0.36, 'rgba(255,255,255,0.06)');
+    g.addColorStop(0.44, 'rgba(255,255,255,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, cssW, cssH);
+  }
+
+  function drawAim(aimX) {
+    // 着地点はテーブル奥（プッシャーのすぐ手前）。落ちるのは真上から
+    var baseH = E.lowerSurface(CFG.IN_LAND_Y);
+    var land = P(aimX, CFG.IN_LAND_Y, baseH);
+    var rx = CFG.R * view.K * land.invz;
+    var ry = rx * view.ASP0 * land.invz;
+    var drop = P(aimX, CFG.IN_LAND_Y, baseH + CFG.IN_DROP_H + 0.06);
+    var topY = Math.max(8, drop.sy);
+    ctx.save();
+    // 落下の軌道（点線）
+    ctx.strokeStyle = 'rgba(255,210,100,0.42)';
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([3, 5]);
+    ctx.beginPath();
+    ctx.moveTo(land.sx, topY + 10);
+    ctx.lineTo(land.sx, land.sy - ry * 1.15);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    // 投入口の目印（▼）
+    ctx.fillStyle = '#ffd35c';
+    ctx.shadowColor = 'rgba(255,190,60,0.9)';
+    ctx.shadowBlur = 10;
+    ctx.beginPath();
+    ctx.moveTo(land.sx, topY + 10);
+    ctx.lineTo(land.sx - 7, topY - 2);
+    ctx.lineTo(land.sx + 7, topY - 2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    // 着地点の輪（寝た楕円）
+    ctx.strokeStyle = 'rgba(255,210,100,0.9)';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath();
+    ctx.ellipse(land.sx, land.sy, rx * 1.15, ry * 1.15, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+  }
+
+  function render() {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, cssW, cssH);
+    drawBackground();
+    drawTray();
+    drawCabinet();
+    drawDeck();
+    drawGutters();
+    drawShutter();
+    drawBallGuideBase();
+    drawLowerEdge();
+    drawBackWall();
+    drawPusher(state);
+    drawShadows(state);
+    drawCoins(state);
+    drawBallGuideFence();
+    drawGlass();
+    if (aim.active) drawAim(aim.x);
+  }
+
+  // ============================================================
+  // DOM 参照・UI
+  // ============================================================
+  var heldVal = document.getElementById('heldVal');
+  var winVal = document.getElementById('winVal');
+  var outVal = document.getElementById('outVal');
+  var soundBtn = document.getElementById('soundBtn');
+  var autoBtn = document.getElementById('autoBtn');
+  var autoState = document.getElementById('autoState');
+  var slotMsg = document.getElementById('slotMsg');
+  var modeBadge = document.getElementById('modeBadge');
+  var poLine = document.getElementById('poLine');
+  var hint = document.getElementById('hint');
+  var reelEls = [document.getElementById('reel0'), document.getElementById('reel1'), document.getElementById('reel2')];
+  var holdsEl = document.getElementById('holds');
+  var dotEls = [];
+  (function () {
+    var lbl = document.createElement('span');
+    lbl.className = 'lbl';
+    lbl.textContent = '保留';
+    holdsEl.appendChild(lbl);
+    for (var i = 0; i < CFG.MAX_HOLD; i++) {
+      var d = document.createElement('span');
+      d.className = 'dot';
+      holdsEl.appendChild(d);
+      dotEls.push(d);
+    }
+  })();
+  function updateSoundBtn() {
+    soundBtn.setAttribute('aria-pressed', muted ? 'false' : 'true');
+    soundBtn.setAttribute('aria-label', muted ? 'サウンドOFF（タップでON）' : 'サウンドON（タップでOFF）');
+    soundBtn.title = muted ? 'サウンドOFF' : 'サウンドON';
+  }
+  updateSoundBtn();
+
+  function fmt(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+  function updateAutoUi() {
+    autoBtn.setAttribute('aria-pressed', state.auto ? 'true' : 'false');
+    autoState.textContent = state.auto ? 'ON' : 'OFF';
+  }
+  function updateReels(dt) {
+    var i;
+    if (state.spinning) {
+      spinFaceT -= dt;
+      if (spinFaceT <= 0) {
+        spinFaceT = 0.028;
+        for (i = 0; i < 3; i++) showReel(i, Math.floor(Math.random() * FACES.length));
+      }
+      for (i = 0; i < 3; i++) if (!reelEls[i].classList.contains('spin')) reelEls[i].classList.add('spin');
+    } else {
+      for (i = 0; i < 3; i++) {
+        showReel(i, state.reels[i]);
+        if (reelEls[i].classList.contains('spin')) reelEls[i].classList.remove('spin');
+      }
+    }
+  }
+  var spinFaceT = 0;
+  var BALL_FACE_CLASS = { 8: 'blue', 9: 'red', 10: 'gold' };   // FACES[8..10] = BLUE/RED/GOLD
+  function showReel(i, faceIdx) {
+    var el = reelEls[i];
+    if (el._face === faceIdx) return;
+    el._face = faceIdx;
+    var bc = BALL_FACE_CLASS[faceIdx];
+    if (bc) {                       // ボール揃いの図柄（青 / 赤 / 金）
+      el.textContent = '';
+      el.innerHTML = '<span class="ballSym ' + bc + '"></span>';
+      el.classList.add('ballface'); el.classList.remove('bar');
+      return;
+    }
+    var txt = FACES[faceIdx];
+    if (el.textContent !== txt) el.textContent = txt;
+    el.classList.remove('ballface');
+    if (txt.length > 1) el.classList.add('bar'); else el.classList.remove('bar');
+  }
+  var hitTimer = null;
+  function flashReels() {
+    for (var i = 0; i < 3; i++) {
+      reelEls[i].classList.remove('hit');
+      void reelEls[i].offsetWidth;
+      reelEls[i].classList.add('hit');
+    }
+    if (hitTimer) clearTimeout(hitTimer);
+    hitTimer = setTimeout(function () {
+      for (var j = 0; j < 3; j++) reelEls[j].classList.remove('hit');
+    }, 500);
+  }
+  var shownResultAt = -1;
+  function updateResultUi() {
+    var r = state.lastResult;
+    if (!r || r.at === shownResultAt) return;
+    shownResultAt = r.at;
+    if (r.type === 'none') {
+      slotMsg.textContent = r.reach === 'tenpai' ? 'リーチ…ハズレ' : 'ハズレ…';
+      slotMsg.className = 'slotMsg';
+      return;
+    }
+    var txt;
+    if (r.type === 'seven') {
+      txt = '777 セブンボーナス！ +' + fmt(r.payout) + '枚　SPチャージ！';
+    } else if (r.type === 'triple') {
+      txt = 'ゾロ目！ +' + fmt(r.payout) + '枚';
+    } else if (r.ballColor === 'gold' || r.ballGold) {
+      txt = '金ボール揃い！！！ 落とせば +' + CFG.BALL_PAY_GOLD + '枚！';
+    } else if (r.ballRed) {
+      txt = '赤ボール揃い！！ 落とせば +' + CFG.BALL_PAY_RED + '枚！';
+    } else {
+      txt = '青ボール揃い！ 落とせば +' + CFG.BALL_PAY_BLUE + '枚！';
+    }
+    if (r.kakuhen > 0 && (r.type === 'triple' || r.type === 'seven')) {
+      txt += r.inKakuhen ? '　確変継続！' : '　確変突入！';
+    }
+    slotMsg.textContent = txt;
+    slotMsg.className = 'slotMsg big';
+    if (r.type === 'seven' || r.type === 'triple' || r.type === 'ball') flashReels();
+  }
+
+  var MODE_LABEL = ['低確', '通常', '高確', '確変'];
+  var uiPrev = { held: -1, totalWin: -1, outCount: -1, hold: -1, modeKey: '', auto: null, res: null, po: '', mf: '' };
+  function updateDom() {
+    // 数値
+    if (uiPrev.held !== state.held) { heldVal.textContent = fmt(state.held); uiPrev.held = state.held; saveSoon(); }
+    if (uiPrev.totalWin !== state.totalWin) { winVal.textContent = fmt(state.totalWin); uiPrev.totalWin = state.totalWin; saveSoon(); }
+    if (uiPrev.outCount !== state.outCount) { outVal.textContent = fmt(state.outCount); uiPrev.outCount = state.outCount; saveSoon(); }
+    uiPrev.totalIn = state.totalIn;
+    uiPrev.totalSpins = state.totalSpins;
+    uiPrev.jackpots = state.jackpots;
+    uiPrev.rescues = state.rescues;
+    // 内部状態（P/O、差枚、ボール、保存対象のMF値）
+    var mfKey = state.mfIn + ':' + state.mfOut + ':' + Math.round(state.mfSeven) + ':' + state.mfBronze + ':' + state.mfSilver + ':' + state.mfGold + ':' + state.mfLowRecover;
+    if (uiPrev.mf !== mfKey) { uiPrev.mf = mfKey; saveSoon(); }
+    var poPct = state.mfIn > 0 ? Math.round(state.mfOut / state.mfIn * 100) : 0;
+    var diffR = Math.round(state.mfDiff);
+    var pendingBalls = 0, pendingRed = 0, pendingGold = 0;
+    for (var ci = 0; ci < state.coins.length; ci++) { var cc = state.coins[ci]; if (cc.ball && cc.state === 'live') { pendingBalls++; if (cc.red) pendingRed++; if (cc.gold) pendingGold++; } }
+    var poKey = poPct + ':' + diffR + ':' + state.mfSpBall + ':' + state.mfIn + ':' + pendingBalls + ':' + pendingRed + ':' + pendingGold;
+    if (uiPrev.po !== poKey) {
+      uiPrev.po = poKey;
+      poLine.textContent = 'P/O ' + poPct + '% 差' + (diffR > 0 ? '+' : '') + diffR + ' 青' + CFG.BALL_PAY_BLUE + '/赤' + CFG.BALL_PAY_RED + '/金' + CFG.BALL_PAY_GOLD
+        + (pendingBalls > 0 ? ' 場球' + pendingBalls + (pendingRed > 0 || pendingGold > 0 ? '(' + (pendingRed > 0 ? '赤' + pendingRed : '') + (pendingGold > 0 ? (pendingRed > 0 ? '·' : '') + '金' + pendingGold : '') + ')' : '') : '')
+        + (state.mfSpBall > 0 ? ' SP' + state.mfSpBall + '/' + CFG.BALL_SP_MAX : '');
+    }
+    // 保留ドット
+    if (uiPrev.hold !== state.hold) {
+      uiPrev.hold = state.hold;
+      for (var i = 0; i < dotEls.length; i++) {
+        if (i < state.hold) dotEls[i].classList.add('on'); else dotEls[i].classList.remove('on');
+      }
+    }
+    // 内部モードバッジ（mode: Low/Normal/High/確変）
+    var modeKey = state.mfMode + ':' + state.kakuhen;
+    if (uiPrev.modeKey !== modeKey) {
+      uiPrev.modeKey = modeKey;
+      if (state.mfMode === 3) {
+        modeBadge.textContent = '確変';
+        modeBadge.className = 'badge kakuhen';
+      } else if (state.mfMode === 2) {
+        modeBadge.textContent = '高確';
+        modeBadge.className = 'badge high';
+      } else if (state.mfMode === 0) {
+        modeBadge.textContent = '低確';
+        modeBadge.className = 'badge low';
+      } else {
+        modeBadge.textContent = '通常';
+        modeBadge.className = 'badge';
+      }
+    }
+    if (uiPrev.auto !== state.auto) { uiPrev.auto = state.auto; updateAutoUi(); }
+    updateResultUi();
+  }
+  function hideHint() { if (!hint.classList.contains('hide')) hint.classList.add('hide'); }
+
+  // ============================================================
+  // 入力（タップ・長押し・AUTO・救済・音）
+  // ============================================================
+  var aim = { active: false, x: 0, downAt: 0, lastDrop: 0 };
+
+  function aimFromClientX(clientX) {
+    var r = canvas.getBoundingClientRect();
+    var sx = clientX - r.left;
+    var tLand = CFG.IN_LAND_Y / CFG.D;
+    var zLand = 1 + view.ZR * (1 - tLand);   // 着弾位置の奥行きで逆投影
+    var wx = (sx - view.cx) * zLand / view.K;
+    if (wx > CFG.DROP_X_MAX) wx = CFG.DROP_X_MAX;
+    if (wx < -CFG.DROP_X_MAX) wx = -CFG.DROP_X_MAX;
+    return wx;
+  }
+  function dropAtAim() {
+    var ok = E.insertCoin(state, aim.x);
+    if (ok) hideHint();
+    return ok;
+  }
+
+  canvas.addEventListener('pointerdown', function (ev) {
+    ev.preventDefault();
+    audioUnlock();
+    if (canvas.setPointerCapture) { try { canvas.setPointerCapture(ev.pointerId); } catch (e) {} }
+    aim.active = true;
+    aim.x = aimFromClientX(ev.clientX);
+    aim.downAt = performance.now();
+    aim.lastDrop = aim.downAt;
+    dropAtAim();
+  });
+  canvas.addEventListener('pointermove', function (ev) {
+    if (!aim.active) return;
+    ev.preventDefault();
+    aim.x = aimFromClientX(ev.clientX);
+  });
+  function endAim() { aim.active = false; }
+  canvas.addEventListener('pointerup', endAim);
+  canvas.addEventListener('pointercancel', endAim);
+  canvas.addEventListener('lostpointercapture', endAim);
+  canvas.addEventListener('contextmenu', function (ev) { ev.preventDefault(); });
+  // 指がフィールドの外で離れた場合でも連射が止まるように
+  window.addEventListener('pointerup', endAim);
+  window.addEventListener('pointercancel', endAim);
+
+  autoBtn.addEventListener('click', function () {
+    audioUnlock();
+    state.auto = !state.auto;
+    state.autoTimer = 0;
+    updateAutoUi();
+  });
+  soundBtn.addEventListener('click', function () {
+    muted = !muted;
+    lsSet(K.muted, muted ? '1' : '0');
+    updateSoundBtn();
+    if (!muted) {
+      audioUnlock();
+      if (webAudioOn()) tone(880, 0.06, 'triangle', 0.05, 0, 1320); else playSfx('click');
+      slotMsg.textContent = 'サウンドON';
+      slotMsg.className = 'slotMsg';
+    } else {
+      slotMsg.textContent = 'サウンドOFF';
+      slotMsg.className = 'slotMsg';
+    }
+  });
+
+  // ============================================================
+  // 設定メニュー（⚙小ボタン→オーバーレイ）：横穴シャッター・オート投入速度
+  //   オーバーレイは position:fixed なので開閉してもレイアウトの高さが変わらず、
+  //   Canvas の再作成（チカチカ）は起きない。
+  // ============================================================
+  var menuBtn = document.getElementById('menuBtn');
+  var menuOverlay = document.getElementById('menuOverlay');
+  var menuClose = document.getElementById('menuClose');
+  var shutterRange = document.getElementById('shutterRange');
+  var shutterVal = document.getElementById('shutterVal');
+  var shutterHint = document.getElementById('shutterHint');
+  var shutterChips = document.getElementById('shutterChips');
+  var shutterNum = document.getElementById('shutterNum');
+  var shutterMinus = document.getElementById('shutterMinus');
+  var shutterPlus = document.getElementById('shutterPlus');
+  var autoRateInput = document.getElementById('autoRateInput');
+  var autoRateVal = document.getElementById('autoRateVal');
+
+  // シャッターの閉じ具合（%）→ 素の物理FPOの目安（0/25/50/75/100% の目安テーブル）
+  //   目安: 0%→約22% / 25%→約28% / 50%→約49% / 75%→約77% / 100%→約100%
+  var SHUTTER_FPO = [[0, 22], [25, 28], [50, 49], [75, 77], [100, 100]];
+  function fpoEstimate(pct) {
+    pct = Math.max(0, Math.min(100, pct));
+    for (var i = 1; i < SHUTTER_FPO.length; i++) {
+      if (pct <= SHUTTER_FPO[i][0]) {
+        var a = SHUTTER_FPO[i - 1], b = SHUTTER_FPO[i];
+        var k = (pct - a[0]) / (b[0] - a[0]);
+        return Math.round(a[1] + (b[1] - a[1]) * k);
+      }
+    }
+    return SHUTTER_FPO[SHUTTER_FPO.length - 1][1];
+  }
+  function updateShutterUi() {
+    var pct = Math.round((state.shutter || 0) * 100);
+    if (shutterRange.value !== String(pct)) shutterRange.value = String(pct);
+    if (Number(shutterNum.value) !== pct) shutterNum.value = String(pct);
+    shutterRange.style.setProperty('--pct', pct + '%');
+    shutterVal.textContent = pct === 0 ? '0%（全開）' : (pct === 100 ? '100%（全閉）' : pct + '%');
+    shutterHint.textContent = '閉じ具合 ' + pct + '% ／ FPO目安 約' + fpoEstimate(pct) + '%';
+    var chips = shutterChips.querySelectorAll('button');
+    for (var i = 0; i < chips.length; i++) {
+      var on = Math.round(Number(chips[i].getAttribute('data-shutter'))) === pct;
+      if (on) chips[i].classList.add('on'); else chips[i].classList.remove('on');
+    }
+  }
+  function setShutter(pct) {
+    pct = Math.max(0, Math.min(100, Math.round(Number(pct) || 0)));
+    state.shutter = pct / 100;
+    lsSet(K.shutter, pct);
+    updateShutterUi();
+  }
+  function updateAutoRateUi() {
+    if (Number(autoRateInput.value) !== autoRate) autoRateInput.value = String(autoRate);
+    autoRateVal.textContent = autoRate + ' 枚/秒';
+  }
+  function setAutoRate(v) {
+    v = Number(v);
+    if (!isFinite(v) || v <= 0) v = CFG.AUTO_RATE_DEFAULT;
+    v = Math.min(CFG.AUTO_RATE_MAX, Math.max(CFG.AUTO_RATE_MIN, v));
+    v = Math.round(v * 10) / 10;
+    autoRate = v;
+    CFG.AUTO_INTERVAL = 1 / autoRate;   // 投入間隔（秒）＝ 1 ÷ 枚/秒
+    lsSet(K.autoRate, autoRate);
+    updateAutoRateUi();
+  }
+  function openMenu() {
+    menuOverlay.hidden = false;
+    menuBtn.setAttribute('aria-expanded', 'true');
+    updateShutterUi();
+    updateAutoRateUi();
+  }
+  function closeMenu() {
+    menuOverlay.hidden = true;
+    menuBtn.setAttribute('aria-expanded', 'false');
+  }
+  menuBtn.addEventListener('click', function () {
+    if (menuOverlay.hidden) openMenu(); else closeMenu();
+  });
+  menuClose.addEventListener('click', closeMenu);
+  menuOverlay.addEventListener('pointerdown', function (ev) {
+    if (ev.target === menuOverlay) closeMenu();   // 背景タップで閉じる
+  });
+  window.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Escape' && !menuOverlay.hidden) closeMenu();
+  });
+  shutterRange.addEventListener('input', function () { setShutter(shutterRange.value); });
+  // 1%単位の微調整（−1% / ＋1%）と数値の手打ち入力
+  shutterNum.addEventListener('input', function () {
+    var v = Number(shutterNum.value);
+    if (shutterNum.value !== '' && isFinite(v) && v >= 0 && v <= 100) setShutter(v);
+  });
+  shutterNum.addEventListener('change', function () { setShutter(shutterNum.value); });
+  shutterMinus.addEventListener('click', function () { setShutter(Math.round((state.shutter || 0) * 100) - 1); });
+  shutterPlus.addEventListener('click', function () { setShutter(Math.round((state.shutter || 0) * 100) + 1); });
+  shutterChips.addEventListener('click', function (ev) {
+    var t = ev.target && ev.target.getAttribute ? ev.target.getAttribute('data-shutter') : null;
+    if (t !== null) setShutter(t);
+  });
+  autoRateInput.addEventListener('input', function () {
+    var v = Number(autoRateInput.value);
+    if (autoRateInput.value !== '' && isFinite(v) && v >= CFG.AUTO_RATE_MIN && v <= CFG.AUTO_RATE_MAX) setAutoRate(v);
+  });
+  autoRateInput.addEventListener('change', function () { setAutoRate(autoRateInput.value); });
+  updateShutterUi();
+  updateAutoRateUi();
+
+  // イベントの音
+  var clinkTokens = 4;
+  function playSoundEvent(file, fn) {
+    if (webAudioOn()) { try { fn(); } catch (e) {} } else playSfx(file);
+  }
+  function drainEvents(dt) {
+    clinkTokens = Math.min(6, clinkTokens + dt * 16);
+    var evs = state.events;
+    if (!evs.length) return;
+    var wins = 0, chucks = 0, outs = 0, empty = 0, ballWinBlue = 0, ballWinRed = 0, ballWinGold = 0, ballOuts = 0, ballSpawns = 0, ballSpawnsRed = 0, ballSpawnsGold = 0, refills = 0;
+    for (var i = 0; i < evs.length; i++) {
+      var e = evs[i];
+      if (e === 'insert') { /* 高頻度のため無音（軽量化） */ }
+      else if (e === 'win') wins++;
+      else if (e === 'out') outs++;
+      else if (e === 'chuck') chucks++;
+      else if (e === 'ballSpawn') ballSpawns++;
+      else if (e === 'ballSpawnRed') ballSpawnsRed++;
+      else if (e === 'ballSpawnGold') ballSpawnsGold++;
+      else if (e === 'ballWinBlue') ballWinBlue++;
+      else if (e === 'ballWinRed') ballWinRed++;
+      else if (e === 'ballWinGold') ballWinGold++;
+      else if (e === 'ballOut') ballOuts++;
+      else if (e === 'spinStart') playSoundEvent('spin', function () { tone(620, 0.045, 'sawtooth', 0.03, 0, 1100); });
+      else if (e === 'spinTriple') playSoundEvent('triple', function () {
+        tone(784, 0.09, 'square', 0.045, 0, 784);
+        tone(988, 0.09, 'square', 0.045, 0.09, 988);
+        tone(1175, 0.16, 'square', 0.05, 0.18, 1175);
+      });
+      else if (e === 'spinSeven') jackpotSound();
+      else if (e === 'spinBall') playSoundEvent('ball', function () { tone(988, 0.06, 'triangle', 0.05, 0, 1319); });
+      else if (e === 'spinNone') { /* ハズレ音は無音（軽量化） */ }
+      else if (e === 'rescue') {
+        refills++;
+        slotMsg.textContent = '持ちメダル切れ → 自動補充 +' + CFG.AUTO_REFILL + '枚！';
+        slotMsg.className = 'slotMsg';
+      } else if (e === 'empty') empty++;
+      else if (e === 'autoOff') { state.auto = false; }
+    }
+    evs.length = 0;
+    /* win/chuck/out の高頻度音は軽量化のため鳴らさない */
+    if (ballSpawns > 0) {
+      if (ballSpawnsGold > 0) playSoundEvent('ballGold', function () { tone(880, 0.10, 'square', 0.06, 0, 1320); tone(1320, 0.14, 'square', 0.06, 0.10, 1760); });
+      else if (ballSpawnsRed > 0) playSoundEvent('ballRed', function () {
+        tone(440, 0.10, 'square', 0.055, 0, 660);
+        tone(660, 0.10, 'square', 0.055, 0.09, 990);
+        tone(990, 0.16, 'square', 0.06, 0.18, 1320);
+      });
+      else playSoundEvent('ball', function () {
+        tone(520, 0.08, 'triangle', 0.05, 0, 780);
+        tone(780, 0.10, 'triangle', 0.05, 0.07, 1040);
+      });
+    }
+    if (ballWinGold > 0) {
+      slotMsg.textContent = '金ボールWIN！！！ +' + CFG.BALL_PAY_GOLD + '枚！！！';
+      slotMsg.className = 'slotMsg big';
+      if (webAudioOn()) jackpotSound(); else playSfx('ballWinGold');
+    } else if (ballWinRed > 0) {
+      slotMsg.textContent = '赤ボールWIN！！ +' + CFG.BALL_PAY_RED + '枚！！';
+      slotMsg.className = 'slotMsg big';
+      if (webAudioOn()) jackpotSound(); else playSfx('ballWinRed');
+    } else if (ballWinBlue > 0) {
+      slotMsg.textContent = '青ボールWIN！ +' + CFG.BALL_PAY_BLUE + '枚！';
+      slotMsg.className = 'slotMsg big';
+      playSoundEvent('ballWin', function () {
+        tone(988, 0.08, 'square', 0.05, 0, 1319);
+        tone(1319, 0.10, 'square', 0.05, 0.08, 1568);
+        tone(1568, 0.18, 'square', 0.055, 0.17, 1976);
+        tone(1976, 0.24, 'triangle', 0.05, 0.26, 2093);
+      });
+    }
+    if (ballOuts > 0) {
+      slotMsg.textContent = 'ボールが横穴に…';
+      slotMsg.className = 'slotMsg';
+      playSoundEvent('out', function () { tone(220, 0.16, 'sine', 0.05, 0, 110); });
+    }
+    if (empty > 0) { /* 台が満杯のときは少し待ってまた投入される */ }
+  }
+
+  // ============================================================
+  // メインループ
+  // ============================================================
+  var lastT = 0;
+  function frame(nowMs) {
+    if (!lastT) lastT = nowMs;
+    var dt = (nowMs - lastT) / 1000;
+    lastT = nowMs;
+    if (dt < 0) dt = 0;
+    if (dt > 0.05) dt = 0.05;
+
+    // 長押しで連射（1秒20枚 = CFG.HOLD_REPEAT_MS 50ms 間隔）
+    if (aim.active && nowMs - aim.downAt >= 320 && nowMs - aim.lastDrop >= CFG.HOLD_REPEAT_MS) {
+      aim.lastDrop = nowMs;
+      dropAtAim();
+    }
+
+    E.update(state, dt);
+    drainEvents(dt);
+    updateReels(dt);
+    updateDom();
+    render();
+
+    requestAnimationFrame(frame);
+  }
+
+  resize();
+  computeView();
+  updateDom();
+  updateReels(0);
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
