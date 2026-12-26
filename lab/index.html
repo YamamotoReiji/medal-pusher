@@ -1097,7 +1097,7 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
 
     <div class="menuRow">
       <div class="menuRowHead">
-        <label>実験スイッチ（第1弾〜第12弾）</label>
+        <label>実験スイッチ（第1弾〜第13弾）</label>
         <!-- 旧見出し（既存検証 verify_lab4 / verify_lab5 / verify_lab7 / verify_lab8 / verify_lab9 の互換用に残置）: 実験スイッチ（第1弾〜第5弾） / 実験スイッチ（第1弾〜第4弾） / 実験スイッチ（第1弾〜第6弾） / 実験スイッチ（第1弾〜第7弾） / 実験スイッチ（第1弾〜第8弾） / 実験スイッチ（第1弾〜第9弾） -->
         <span class="menuVal" id="stepVal">STEP 0/3</span>
       </div>
@@ -1248,7 +1248,7 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
         <div class="menuChips expChips">
           <button type="button" id="sevenTestBtn">777（7JP + 超フィーバー）を試す</button>
         </div>
-        <div class="menuHint">赤JPC＝5穴クルーン×2連チャンス（外れでも +150〜+300、当たれば RED JP 2000WIN）。青JPC＝8ポケット高速回転サテライト（外れでも +100〜+250、当たれば BLUE JP 2000WIN）。金JPC＝2段クルーン（上段3穴突破で下段5穴。当たれば GOLD JP 2000WIN または JACKPOT）。すべて物理演算・OKボタンなし（約1.3秒で自動クローズ・タップ即スキップ）。スロットで777が揃うと 7JP を獲得して超フィーバー（95%継続ループ）に突入＋虹ランプ点灯（第12弾でダイレクトJPCは削除）。</div>
+        <div class="menuHint">第13弾で3色JPCをGOLDルールに統一 — 3色とも2段クルーン（上段3穴：NEXT／100WIN／150WIN → 下段5穴：色JP 2000WIN／JACKPOT／500WIN／300WIN／300WIN）。すべて物理演算・OKボタンなし（約1.3秒で自動クローズ・タップ即スキップ）、NEXT突破の前に約0.8秒のカットイン「NEXT STAGE」。スロットで777が揃うと 7JP を獲得して超フィーバー（95%継続ループ）に突入＋虹ランプ点灯。</div>
       </div>
     </div>
     <div class="menuRow">
@@ -1314,7 +1314,7 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
       </ul>
     </div>
     <div class="helpPage" id="helpPage4" hidden>
-      <h3>設定（⚙）・実験機能まとめ（第1〜12弾）</h3>
+      <h3>設定（⚙）・実験機能まとめ（第1〜13弾）</h3>
       <ul>
         <li>設定：横穴シャッター（0〜100%・1%刻み）／オート速度1〜100枚/秒／文字サイズ／サウンド🔊（初期値OFF）。</li>
         <li><b>第1弾</b> サテライト抽選：金ボールが手前に落ちると右サイドの STATION CHALLENGE ランプが1つ灯り、3/3 で物理抽選（8ポケット）。</li>
@@ -1329,7 +1329,8 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
         <li><b>第10弾</b> 10穴クルーン：すごろく10=GOAL で10穴クルーンが発動し、ランプ10個（青/赤/虹）と1対1対応の穴に銀玉が物理で落ちてタワー枚数を抽選（青=100枚・赤=500枚・虹7777枚の金タワー。枚数比例の大きさ）。ピザ式STC：C（FT6 1穴）の上段がFT名物のピザ型8スライス（RED JPC／+50／BLUE JPC／+100／GOLD JPC／+50／FEVER／+200）。3色JPC：jpc_red.js（5穴クルーン×2連）／jpc_blue.js（8ポケット高速サテライト）／jpc_gold.js（2段クルーン＝GOLD JP or JACKPOT）の独立モジュール。すべてOKボタンなしの1.3秒自動クローズ（タップ即スキップ）。</li>
         <li><b>第11弾</b> STC 2段構成（C）＋全サテライト・3色JPC斜め3D：1段目は回転する3色クルーン（RED/BLUE/YELLOW）→ 2段目は色別10分割ピザ（JP／20WIN×4／BALL×5／20WIN×4）＋大玉の通常1穴クルーン。20WINに当たるとそのマスだけ50WINへ成長（色別保存）、50WIN・JPで該当色JPCへ、BALL×5は金ボール5球。表示は 20WIN などの短い英語・数字。</li>
         <li><b>第12弾</b> JP体系再設計（7JP 100枚INごと+1・上限7777はスロット777専用／JACKPOT独立枠 100枚INごと+1・上限5000／RED・BLUE・GOLD JP は2000固定）・777は7JP獲得＋超フィーバー（95%継続ループ）・金ボールは右上のサイドレールを転がって右奥へ着地・スロット変動時間（ハズレ約0.8秒／リーチ以上2.8秒）・カットインは透過文字右→左・コンボ削除・すべての配当は物理フィールド払い出し（101枚以上は100枚分1コイン＋超過分50コイン・50コインは盤面ど真ん中）・金ボール視認性・物理の前後バランスと左右抑制。</li>
-        <li>各実験機能は ⚙ の「実験スイッチ（第1弾〜第12弾）」で ON/OFF・見た目切替・テストできます。</li>
+        <li><b>第13弾</b> 金ボール払い出しレールをボールガイド風の金色立体レールに（2本の金パイプ＋半透明金色帯＋金の支柱＋入口カップ＋落ち口リング・待機中も常時描画）／STC 2段目は上=大玉1穴クルーン（斜め3D）・下=10分割ピザルーレット（真正面フラット2D）に入れ替え／3色JPCをGOLDルールに統一（2段クルーン・上段3穴 NEXT／100WIN／150WIN → 下段5穴 色JP／JACKPOT／500WIN／300WIN／300WIN。JACKPOTは3色共通）／場面転換の前に約0.8秒のカットイン（STATION CHALLENGE → RED・BLUE・YELLOW → RED・BLUE・GOLD JPC → NEXT STAGE）。</li>
+        <li>各実験機能は ⚙ の「実験スイッチ（第1弾〜第13弾）」で ON/OFF・見た目切替・テストできます。</li>
       </ul>
     </div>
 
@@ -3414,30 +3415,140 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
     ctx.globalAlpha = 1;
   }
 
-  // 第12弾: 金ボール払い出しレール（画面右上のカーブしたサイドレール1本）を描く
+  // 第13弾: 金ボール払い出しレール（画面右上のカーブしたサイドレールの描き直し）
+  //   「ボールガイドみたいな見えるレール・金色で」→ 左右のボールガイド（支柱＋半透明アクリル柵＋金属バー＋端のノブ）と
+  //   同じ雰囲気の金色の立体レールにする：
+  //   ・2本の平行なゴールドパイプ（暗い縁取り＋金色グラデーション＋白いハイライト）＋縦桟
+  //   ・半透明の金色アクリル帯＋中央の溝
+  //   ・金色の支柱（座金・柱・クランプ）＋入口カップ（右上）＋落ち口の金色リング（右奥）
+  //   ・ボールが1本も乗っていない待機中でも常時描画（描画位置・曲線・物理は E.railPoint(t) のまま不変）
   function drawGoldRail() {
     if (!E.railPoint) return;
-    var pts = [], i, q = { sx: 0, sy: 0, invz: 1, t: 0 };
-    var N = 26;
+    var N = 34, i, k;
+    var pts = [], base = [], q = { sx: 0, sy: 0, invz: 1, t: 0 };
     for (i = 0; i <= N; i++) {
       var rp = E.railPoint(i / N);
       proj(rp.x, rp.y, rp.h, q);
-      pts.push({ sx: q.sx, sy: q.sy });
+      pts.push({ sx: q.sx, sy: q.sy, invz: q.invz, x: rp.x, y: rp.y, h: rp.h });
+      proj(rp.x, rp.y, 0, q);
+      base.push({ sx: q.sx, sy: q.sy });
     }
-    function strokeRail(width, color) {
+    var u = Math.max(3.0, cssW * 0.0105);   // パイプ太さの基準（ボールガイドのバーと同等）
+    var pw = u * 0.86;                       // パイプ1本の直径
+    var sep = u * 1.28;                      // 2本のパイプの間隔（中心から ±）
+    function normAt(idx) {
+      var a = pts[Math.max(0, idx - 1)], b = pts[Math.min(N, idx + 1)];
+      var dx = b.sx - a.sx, dy = b.sy - a.sy;
+      var len = Math.sqrt(dx * dx + dy * dy) || 1;
+      return { nx: -dy / len, ny: dx / len };
+    }
+    function offsetPath(off) {
+      var arr = [];
+      for (var j = 0; j <= N; j++) {
+        var n = normAt(j), o = off * (pts[j].invz || 1);
+        arr.push({ sx: pts[j].sx + n.nx * o, sy: pts[j].sy + n.ny * o });
+      }
+      return arr;
+    }
+    function tracePath(arr) {
       ctx.beginPath();
-      for (var k = 0; k < pts.length; k++) { if (k === 0) ctx.moveTo(pts[k].sx, pts[k].sy); else ctx.lineTo(pts[k].sx, pts[k].sy); }
-      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-      ctx.lineWidth = width; ctx.strokeStyle = color; ctx.stroke();
+      for (var j = 0; j < arr.length; j++) { if (j === 0) ctx.moveTo(arr[j].sx, arr[j].sy); else ctx.lineTo(arr[j].sx, arr[j].sy); }
     }
-    var w0 = Math.max(5, view.K * 0.085);
-    strokeRail(w0 * 1.5, 'rgba(16, 8, 4, 0.45)');
-    strokeRail(w0 * 1.15, '#3a2210');
-    strokeRail(w0 * 0.78, '#8a6a2a');
-    strokeRail(w0 * 0.34, 'rgba(255, 226, 150, 0.85)');
-    var p0 = pts[0];
-    ctx.beginPath(); ctx.arc(p0.sx, p0.sy, w0 * 0.95, 0, Math.PI * 2); ctx.fillStyle = '#2c1a10'; ctx.fill();
-    ctx.lineWidth = Math.max(1.2, w0 * 0.25); ctx.strokeStyle = '#ffd35c'; ctx.stroke();
+    var pathL = offsetPath(-sep), pathR = offsetPath(sep), pathC = offsetPath(0);
+    ctx.save();
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+
+    // 1) テーブル面に落ちるレールの影（浮いている高さを出す）
+    tracePath(base);
+    ctx.strokeStyle = 'rgba(0,0,0,0.22)'; ctx.lineWidth = u * 4.2; ctx.stroke();
+    tracePath(base);
+    ctx.strokeStyle = 'rgba(0,0,0,0.30)'; ctx.lineWidth = u * 2.4; ctx.stroke();
+
+    // 2) 金色の支柱（座金 → 金色の柱 → 頭のクランプ）
+    var postTs = [0.17, 0.38, 0.60, 0.82, 0.985];
+    for (k = 0; k < postTs.length; k++) {
+      var pi = Math.round(postTs[k] * N);
+      var b0 = base[pi], t0 = pts[pi];
+      ctx.beginPath();
+      ctx.ellipse(b0.sx, b0.sy, u * 1.7, u * 0.82, 0, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(60,32,6,0.78)'; ctx.fill();
+      ctx.lineWidth = Math.max(1, u * 0.30); ctx.strokeStyle = '#e8b23a'; ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(b0.sx, b0.sy); ctx.lineTo(t0.sx, t0.sy);
+      ctx.strokeStyle = '#2e1a06'; ctx.lineWidth = u * 1.35; ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(b0.sx, b0.sy); ctx.lineTo(t0.sx, t0.sy);
+      var pg = ctx.createLinearGradient(b0.sx - u, b0.sy, b0.sx + u, b0.sy);
+      pg.addColorStop(0, '#8a5a12'); pg.addColorStop(0.35, '#ffd24a'); pg.addColorStop(0.7, '#c98a12'); pg.addColorStop(1, '#6b440c');
+      ctx.strokeStyle = pg; ctx.lineWidth = u * 0.82; ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(b0.sx - u * 0.22, b0.sy); ctx.lineTo(t0.sx - u * 0.22, t0.sy);
+      ctx.strokeStyle = 'rgba(255,250,214,0.85)'; ctx.lineWidth = Math.max(0.8, u * 0.24); ctx.stroke();
+      ctx.beginPath(); ctx.arc(t0.sx, t0.sy, u * 1.05, 0, Math.PI * 2);
+      ctx.fillStyle = '#5a3a0e'; ctx.fill();
+      ctx.lineWidth = Math.max(1, u * 0.30); ctx.strokeStyle = '#ffd968'; ctx.stroke();
+      ctx.beginPath(); ctx.arc(t0.sx - u * 0.25, t0.sy - u * 0.28, Math.max(0.9, u * 0.34), 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255,252,230,0.92)'; ctx.fill();
+    }
+
+    // 3) 半透明の金色アクリル帯（2本のパイプの間）＋中央の溝
+    ctx.beginPath();
+    for (i = 0; i <= N; i++) { if (i === 0) ctx.moveTo(pathL[i].sx, pathL[i].sy); else ctx.lineTo(pathL[i].sx, pathL[i].sy); }
+    for (i = N; i >= 0; i--) { ctx.lineTo(pathR[i].sx, pathR[i].sy); }
+    ctx.closePath();
+    var bandG = ctx.createLinearGradient(pts[0].sx, pts[0].sy, pts[N].sx, pts[N].sy);
+    bandG.addColorStop(0, 'rgba(255,228,140,0.34)');
+    bandG.addColorStop(0.45, 'rgba(255,196,80,0.20)');
+    bandG.addColorStop(1, 'rgba(255,232,160,0.36)');
+    ctx.fillStyle = bandG; ctx.fill();
+    tracePath(pathC);
+    ctx.strokeStyle = 'rgba(70,38,6,0.42)'; ctx.lineWidth = sep * 1.15; ctx.stroke();
+
+    // 4) 縦桟（はしご状のつなぎ）：パイプ間を等間隔で渡す金色の細い金具
+    for (i = 3; i < N - 2; i += 4) {
+      ctx.beginPath(); ctx.moveTo(pathL[i].sx, pathL[i].sy); ctx.lineTo(pathR[i].sx, pathR[i].sy);
+      ctx.strokeStyle = 'rgba(60,34,8,0.85)'; ctx.lineWidth = Math.max(1.6, pw * 0.62); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(pathL[i].sx, pathL[i].sy); ctx.lineTo(pathR[i].sx, pathR[i].sy);
+      ctx.strokeStyle = '#f0b93c'; ctx.lineWidth = Math.max(0.9, pw * 0.34); ctx.stroke();
+    }
+
+    // 5) 2本の平行ゴールドパイプ（暗い縁取り → 金色グラデーション → 上側の白いハイライト）
+    var sheen = ctx.createLinearGradient(pts[0].sx, pts[0].sy, pts[N].sx, pts[N].sy);
+    sheen.addColorStop(0, '#fff0b0'); sheen.addColorStop(0.22, '#ffd24a'); sheen.addColorStop(0.48, '#c9880f');
+    sheen.addColorStop(0.72, '#ffe27a'); sheen.addColorStop(1, '#a86f12');
+    var pipes = [pathL, pathR];
+    for (k = 0; k < 2; k++) {
+      var pp = pipes[k];
+      tracePath(pp);
+      ctx.strokeStyle = 'rgba(18,9,3,0.62)'; ctx.lineWidth = pw * 2.15; ctx.stroke();
+      tracePath(pp);
+      ctx.strokeStyle = '#3f2607'; ctx.lineWidth = pw * 1.55; ctx.stroke();
+      tracePath(pp);
+      ctx.strokeStyle = sheen; ctx.lineWidth = pw; ctx.stroke();
+      ctx.beginPath();
+      for (i = 0; i <= N; i++) {
+        var hx = pp[i].sx, hy = pp[i].sy - pw * 0.26;
+        if (i === 0) ctx.moveTo(hx, hy); else ctx.lineTo(hx, hy);
+      }
+      ctx.strokeStyle = 'rgba(255,252,225,0.92)'; ctx.lineWidth = Math.max(0.9, pw * 0.30); ctx.stroke();
+    }
+
+    // 6) 入口カップ（右上 t=0 側。狭い幅で画面外に切れないよう、見える位置の一番奥の点に描く）と落ち口リング（右奥 t=1）
+    var inIdx = 0;
+    for (i = 0; i <= N; i++) { if (pts[i].sx <= cssW - u * 2.6) { inIdx = i; break; } inIdx = i; }
+    var pIn = pts[inIdx], pOut = pts[N];
+    ctx.beginPath(); ctx.arc(pIn.sx, pIn.sy, u * 2.5, 0, Math.PI * 2);
+    ctx.fillStyle = '#2a1608'; ctx.fill();
+    ctx.lineWidth = u * 0.85; ctx.strokeStyle = '#3f2607'; ctx.stroke();
+    ctx.beginPath(); ctx.arc(pIn.sx, pIn.sy, u * 2.5, 0, Math.PI * 2);
+    ctx.lineWidth = u * 0.52; ctx.strokeStyle = '#ffd24a'; ctx.stroke();
+    ctx.beginPath(); ctx.arc(pIn.sx, pIn.sy, u * 2.5, Math.PI * 1.05, Math.PI * 1.65);
+    ctx.lineWidth = Math.max(1, u * 0.22); ctx.strokeStyle = 'rgba(255,252,225,0.9)'; ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(pOut.sx, pOut.sy, u * 2.9, u * 1.75, 0, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(36,18,4,0.82)'; ctx.fill();
+    ctx.lineWidth = Math.max(1.4, u * 0.75); ctx.strokeStyle = '#3f2607'; ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(pOut.sx, pOut.sy, u * 2.9, u * 1.75, 0, 0, Math.PI * 2);
+    ctx.lineWidth = Math.max(1, u * 0.46); ctx.strokeStyle = '#ffd24a'; ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(pOut.sx, pOut.sy, u * 1.9, u * 1.08, 0, 0, Math.PI * 2);
+    ctx.lineWidth = Math.max(0.8, u * 0.2); ctx.strokeStyle = 'rgba(255,244,190,0.8)'; ctx.stroke();
+    ctx.restore();
   }
   // 第12弾: 金ボール視認性 — タワーの下/後ろに隠れても位置が分かるよう、タワーの上にうっすら透るリングを重ねる
   function drawGoldBallBeacons(st) {
@@ -4198,7 +4309,24 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
     updateStepUi();
     if (lit >= 0) popStcLamp(lit);
     popStepPill();
-    if (trigger) openSatellite(false);
+    if (trigger) {
+      // 第13弾: 3球目が落ちてから STC 開始までの間に約0.8秒のカットイン（STATION CHALLENGE）を挟む
+      satPendingArgs = [false, false, false];
+      satPendingT = STC_TRANS_T;
+      showCutin('stcstart');
+    }
+  }
+  // 第13弾: STC 開始待ちタイマー（メインループで進める）
+  var satPendingT = 0, satPendingArgs = null;
+  function updateSatPending(dt) {
+    if (satPendingT > 0) {
+      satPendingT -= dt;
+      if (satPendingT <= 0) {
+        var a = satPendingArgs || [false, false, false];
+        satPendingT = 0; satPendingArgs = null;
+        openSatellite(a[0], a[1], a[2]);
+      }
+    }
   }
 
   function updateSatToggleUi() {
@@ -4458,6 +4586,7 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
 
   function openSatellite(fromMenu, fromSugo, fromBingo) {
     if (sat.active) return;
+    satPendingT = 0; satPendingArgs = null;   // 第13弾: 待ちが残っていればこの開始が引き継ぐ
     if (menuOverlay && !menuOverlay.hidden) closeMenu();
     aim.active = false;
     if (ballStep >= 3) ballStep = 0;
@@ -4496,6 +4625,7 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
       sat.ftShow = true;
       satSubEl.textContent = (fromMenu ? 'TEST · ' : '') + 'STAGE 1 · 3 COLOR CRUHN';
       stcReset();
+      stcApplyLayout(1);   // 第13弾: 1段目は 上=バナー（3:2）／下=3色クルーン
       stcStart();
       stcResize();
       stcDraw();
@@ -4672,12 +4802,17 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
       E.enqueueFieldPayout(state, 50);
       var jc50 = stcColorJpc(r.color);
       enqueueJpc(jc50, 'stc');
+      // 第13弾: JPC 開始の前に約0.8秒のカットイン（RED / BLUE / GOLD JPC）
+      jpcQueueDelay = STC_TRANS_T;
+      showCutin('stcjpc', jpcLabelOf(jc50));
       return 'STC 50WIN';
     }
     if (k === 'stcjp') {
       var jcjp = stcColorJpc(r.color);
       enqueueJpc(jcjp, 'stc');
-      return jcjp === 'red' ? 'RED JPC' : jcjp === 'blue' ? 'BLUE JPC' : 'GOLD JPC';
+      jpcQueueDelay = STC_TRANS_T;
+      showCutin('stcjpc', jpcLabelOf(jcjp));
+      return jpcLabelOf(jcjp);
     }
     if (k === 'stcball') {
       for (var gbn = 0; gbn < STC2_BALLS; gbn++) E.spawnFieldBall(state, 'gold');
@@ -4724,6 +4859,7 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
     sat.pizza = false;
     cruhn.def10 = null;   // 第10弾: GOAL 10穴クルーンの定義は閉じたら解除
     stcReset();
+    stcApplyLayout(1);    // 第13弾: キャンバスの並びを元に戻す（上=ルーレット / 下=クルーン）
     satCanvas.classList.remove('ftRoul');
     satOverlay.hidden = true;
     if (cruhnStageEl) { cruhnStageEl.hidden = true; }
@@ -5188,8 +5324,10 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
   };
   function stcColorJpc(col) { return col === 'red' ? 'red' : col === 'blue' ? 'blue' : 'gold'; }
   function stcColorLabel(col) { return col === 'red' ? 'RED' : col === 'blue' ? 'BLUE' : 'YELLOW'; }
+  function jpcLabelOf(color) { return color === 'red' ? 'RED JPC' : color === 'blue' ? 'BLUE JPC' : 'GOLD JPC'; }
+  var STC_TRANS_T = 0.8;   // 第13弾: 場面転換前のカットイン／間（秒）
   var stc = {
-    stage: 0, color: null, t: 0, acc: 0, timeouts: 0,
+    stage: 0, color: null, t: 0, acc: 0, timeouts: 0, transT: 0,
     diskAng: 0, om: 0, s1: null, s1trail: [], s1trailStep: 0,
     theta0: 0, omega: 0, theta: 0, rt: 0, stopped: false, pocket: -1,
     s2: null, s2trail: [], s2trailStep: 0, s2timeouts: 0,
@@ -5197,7 +5335,7 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
     w: 300, dpr: 1, rw: 300, rh: 200
   };
   function stcReset() {
-    stc.stage = 0; stc.color = null; stc.t = 0; stc.acc = 0; stc.timeouts = 0; stc.s2timeouts = 0;
+    stc.stage = 0; stc.color = null; stc.t = 0; stc.acc = 0; stc.timeouts = 0; stc.s2timeouts = 0; stc.transT = 0;
     stc.diskAng = 0; stc.om = 0; stc.s1 = null; stc.s1trail = []; stc.s1trailStep = 0;
     stc.theta0 = 0; stc.omega = 0; stc.theta = 0; stc.rt = 0; stc.stopped = false; stc.pocket = -1;
     stc.s2 = null; stc.s2trail = []; stc.s2trailStep = 0; stc.landT = 0; stc.autoT = 0; stc.result = null;
@@ -5324,7 +5462,10 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
     stc.landT = 0;
     satSubEl.textContent = 'STAGE 2 · ' + h.l1;
     if (cruhnToastEl) { cruhnToastEl.textContent = 'STAGE 2 · ' + h.l1; cruhnToastEl.hidden = false; }
-    stc2Start();
+    // 第13弾: 色決定 → 2段目（上=1穴クルーン／下=真正面ルーレット）切替の前に約0.8秒のカットイン（RED / BLUE / YELLOW）
+    stc.stage = 1.5;
+    stc.transT = STC_TRANS_T;
+    showCutin('stccolor', h.l1);
   }
   function stc2Slope(r) { var RS = STC2_PHYS.RS; if (r > RS * 0.999) r = RS * 0.999; return r / Math.sqrt(RS * RS - r * r); }
   function stc2Launch() {
@@ -5467,7 +5608,34 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
   }
   function stcUpdate(dt) {
     if (stc.stage === 1) stc1Update(dt);
+    else if (stc.stage === 1.5) {
+      // 第13弾: 色カットイン（約0.8秒）を見せてから2段目へ切り替える
+      stc.landT += dt;
+      stc.transT -= dt;
+      if (stc.transT <= 0) {
+        stc.transT = 0;
+        stcApplyLayout(2);
+        stcResize();
+        stc2Start();
+      }
+    }
     else if (stc.stage === 2) stc2Update(dt);
+  }
+  // 第13弾: STC 2段目の上下レイアウト — 上=大玉1穴クルーン（斜め3D）／下=10分割ピザルーレット（真正面フラット）
+  //   1段目は従来どおり 上=STAGE 1 バナー（satCanvas 3:2）／下=3色クルーン（cruhnCanvas 1:1）
+  function stcApplyLayout(stage) {
+    var par = satCanvas.parentNode || satCanvas.parentElement;
+    if (par && par.insertBefore) {
+      if (stage === 2) {
+        if (cruhnCanvas.nextSibling !== satCanvas) par.insertBefore(cruhnCanvas, satCanvas);
+      } else {
+        if (satCanvas.nextSibling !== cruhnCanvas) par.insertBefore(satCanvas, cruhnCanvas);
+      }
+    }
+    if (satCanvas.classList) {
+      if (stage === 2) satCanvas.classList.remove('ftRoul');   // 2段目ルーレットは正方形キャンバスで真正面に描く
+      else satCanvas.classList.add('ftRoul');                  // 1段目バナーは 3:2 の横長
+    }
   }
   function stcResize() {
     var d = Math.min(2, window.devicePixelRatio || 1);
@@ -5480,7 +5648,8 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
     var rrect = satCanvas.getBoundingClientRect ? satCanvas.getBoundingClientRect() : null;
     var rw = rrect && rrect.width ? rrect.width : 300;
     rw = Math.min(300, Math.max(200, Math.round(rw)));
-    var rh = Math.round(rw * STC2_PHYS.ROUL_H / 300);
+    var banner = satCanvas.classList && satCanvas.classList.contains && satCanvas.classList.contains('ftRoul');
+    var rh = banner ? Math.round(rw * STC2_PHYS.ROUL_H / 300) : rw;   // 第13弾: 真正面ルーレットは正方形（1:1）
     stc.rw = rw; stc.rh = rh;
     satCanvas.width = Math.round(rw * d);
     satCanvas.height = Math.round(rh * d);
@@ -5514,141 +5683,135 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
       c.fillText(hh.l1, x, y + r + h * 0.085);
     }
   }
-  // 2段目: 斜め3D 10分割ピザルーレット（300x200）
+  // 第13弾: 2段目 下段 — 10分割ピザルーレットを真正面（フラット2D円形）で描く
+  //   ・上段の大玉1穴クルーン（斜め3D）の下に置く（satCanvas は正方形 1:1）
+  //   ・角度の約束は従来どおり: 画面の真上（-PI/2）が固定ポインター。スライス i は theta + i*SEG 〜 theta + (i+1)*SEG
+  //     （stc2PocketAt(theta) と同じ並び）。world +y が画面下、+x が右のままなので 3D 版の theta がそのまま使える。
+  //   ・ラベルは水平のまま、スライスごとに暗いピル＋白文字でくっきり読める。
   function stcRoulDraw() {
     var c = satCtx;
     if (!c || !stc.rw) return;
     var w = stc.rw, h = stc.rh, d = stc.dpr;
     c.setTransform(d, 0, 0, d, 0, 0);
     c.clearRect(0, 0, w, h);
-    var cam = m3Cam(w, h);
     var thm = STC_THEMES[stc.color] || STC_THEMES.red;
     var PN = STC2_N, SG = STC2_SEG, theta = stc.theta;
     var R = 1.0, RH = 0.26, CRUST = 1.26;
-    var cc = m3Proj(cam, 0, 0, 0), kc = cc.k;
-    var i, j, a;
-    var bg = c.createRadialGradient(cc.px, cc.py, kc * 0.5, cc.px, cc.py, kc * 1.9);
+    var cx = w / 2, cy = h / 2;
+    var k = Math.min(w, h) / (2 * (CRUST + 0.06));
+    var i, j, a, a0, a1;
+    function px(r, ang) { return cx + Math.cos(ang) * r * k; }
+    function py(r, ang) { return cy + Math.sin(ang) * r * k; }
+    // 背景の色グロー
+    var bg = c.createRadialGradient(cx, cy, k * 0.5, cx, cy, k * 1.9);
     bg.addColorStop(0, thm.glow); bg.addColorStop(1, 'rgba(8,2,4,0)');
     c.fillStyle = bg; c.fillRect(0, 0, w, h);
     // クラスト（耳）
-    var crG = c.createRadialGradient(cc.px - kc * 0.18, cc.py - kc * 0.22, kc * 0.4, cc.px, cc.py, kc * CRUST * 1.05);
+    var crG = c.createRadialGradient(cx - k * 0.18, cy - k * 0.22, k * 0.4, cx, cy, k * CRUST);
     crG.addColorStop(0, '#f2c070'); crG.addColorStop(0.55, '#dc9a44');
     crG.addColorStop(0.86, '#b46a24'); crG.addColorStop(1, '#7a4214');
-    var outc = m3Circle(cam, 0, 0, CRUST, 0, 40), inc = m3Circle(cam, 0, 0, R, 0, 40);
     c.beginPath();
-    for (i = 0; i < outc.length; i++) { if (i === 0) c.moveTo(outc[i].px, outc[i].py); else c.lineTo(outc[i].px, outc[i].py); }
-    c.closePath();
-    for (i = inc.length - 1; i >= 0; i--) { if (i === inc.length - 1) c.moveTo(inc[i].px, inc[i].py); else c.lineTo(inc[i].px, inc[i].py); }
-    c.closePath();
+    c.arc(cx, cy, CRUST * k, 0, Math.PI * 2);
+    c.arc(cx, cy, R * k, 0, Math.PI * 2, true);
     c.fillStyle = crG; c.fill('evenodd');
     c.lineWidth = Math.max(1.5, w * 0.010); c.strokeStyle = '#5a2e0c'; c.stroke();
     // 焼き目
     for (i = 0; i < 14; i++) {
       a = i / 14 * Math.PI * 2 + 0.14;
-      var crp = m3Proj(cam, Math.cos(a) * 1.12, Math.sin(a) * 1.12, 0.01);
-      c.beginPath(); c.arc(crp.px, crp.py, Math.max(1.2, crp.k * 0.035), 0, Math.PI * 2);
+      c.beginPath(); c.arc(px(1.12, a), py(1.12, a), Math.max(1.2, k * 0.035), 0, Math.PI * 2);
       c.fillStyle = (i % 2 === 0) ? 'rgba(120,62,16,0.55)' : 'rgba(255,228,168,0.45)'; c.fill();
     }
     // チーズ面（下地）
-    m3Path(c, inc); c.fillStyle = '#f7d98a'; c.fill();
+    c.beginPath(); c.arc(cx, cy, R * k, 0, Math.PI * 2); c.fillStyle = '#f7d98a'; c.fill();
     // 10スライス
     var board = stcBoards[stc.color] || stcBoardDefault();
     for (i = 0; i < PN; i++) {
       var kind = i === 0 ? 'jp' : (i === 5 ? 'ball' : (board[i] === '50' ? 'p50' : 'p20'));
       var stl = STC2_STYLE[kind];
-      var a0 = theta + i * SG, a1 = a0 + SG;
-      var pts = [];
-      for (j = 0; j <= 6; j++) { a = a0 + (a1 - a0) * j / 6; pts.push(m3Proj(cam, Math.cos(a) * R, Math.sin(a) * R, 0)); }
-      for (j = 6; j >= 0; j--) { a = a0 + (a1 - a0) * j / 6; pts.push(m3Proj(cam, Math.cos(a) * RH, Math.sin(a) * RH, 0)); }
-      m3Path(c, pts);
-      var g = c.createRadialGradient(cc.px, cc.py, RH * kc, cc.px, cc.py, R * kc);
+      a0 = theta + i * SG; a1 = a0 + SG;
+      c.beginPath();
+      c.moveTo(px(RH, a0), py(RH, a0));
+      c.arc(cx, cy, R * k, a0, a1);
+      c.arc(cx, cy, RH * k, a1, a0, true);
+      c.closePath();
+      var g = c.createRadialGradient(cx, cy, RH * k, cx, cy, R * k);
       var c1 = kind === 'p20' ? thm.p20a : stl.c1, c2 = kind === 'p20' ? thm.p20b : stl.c2;
       g.addColorStop(0, c1); g.addColorStop(1, c2);
       c.fillStyle = g; c.fill();
       c.lineWidth = 1.1; c.strokeStyle = 'rgba(40,14,10,0.75)'; c.stroke();
-      // チーズの縁
-      c.beginPath();
-      for (j = 0; j <= 6; j++) {
-        a = a0 + SG * 0.08 + (SG * 0.84) * j / 6;
-        var cp2 = m3Proj(cam, Math.cos(a) * R * 0.90, Math.sin(a) * R * 0.90, 0.01);
-        if (j === 0) c.moveTo(cp2.px, cp2.py); else c.lineTo(cp2.px, cp2.py);
-      }
-      c.lineWidth = Math.max(2.2, kc * 0.085); c.strokeStyle = 'rgba(255,233,176,0.72)'; c.stroke();
+      // チーズの縁（外側の弧に沿った明るい帯）
+      c.beginPath(); c.arc(cx, cy, R * k * 0.90, a0 + SG * 0.08, a1 - SG * 0.08);
+      c.lineWidth = Math.max(2.2, k * 0.085); c.strokeStyle = 'rgba(255,233,176,0.72)'; c.stroke();
     }
     // 当選スライスの光（停止後）
     if (stc.stopped && stc.pocket >= 0) {
       var wa0 = theta + stc.pocket * SG, wa1 = wa0 + SG;
       var pulse = 0.28 + 0.34 * Math.abs(Math.sin(stc.landT * 7));
-      var wpts = [];
-      for (j = 0; j <= 6; j++) { a = wa0 + (wa1 - wa0) * j / 6; wpts.push(m3Proj(cam, Math.cos(a) * R, Math.sin(a) * R, 0.005)); }
-      for (j = 6; j >= 0; j--) { a = wa0 + (wa1 - wa0) * j / 6; wpts.push(m3Proj(cam, Math.cos(a) * RH, Math.sin(a) * RH, 0.005)); }
-      m3Path(c, wpts); c.fillStyle = 'rgba(255,255,235,' + pulse.toFixed(3) + ')'; c.fill();
+      c.beginPath();
+      c.moveTo(px(RH, wa0), py(RH, wa0));
+      c.arc(cx, cy, R * k, wa0, wa1);
+      c.arc(cx, cy, RH * k, wa1, wa0, true);
+      c.closePath();
+      c.fillStyle = 'rgba(255,255,235,' + pulse.toFixed(3) + ')'; c.fill();
     }
     // 境界線
     for (i = 0; i < PN; i++) {
       a = theta + i * SG;
-      var s0 = m3Proj(cam, Math.cos(a) * RH, Math.sin(a) * RH, 0);
-      var s1 = m3Proj(cam, Math.cos(a) * R, Math.sin(a) * R, 0);
-      c.beginPath(); c.moveTo(s0.px, s0.py); c.lineTo(s1.px, s1.py);
+      c.beginPath(); c.moveTo(px(RH, a), py(RH, a)); c.lineTo(px(R, a), py(R, a));
       c.lineWidth = Math.max(1.3, w * 0.010); c.strokeStyle = '#3a1208'; c.stroke();
     }
-    // 飾りピン（奥から手前）
+    // 飾りピン
     for (i = 0; i < PN; i++) {
       a = theta + (i + 0.5) * SG;
-      var ppp = m3Proj(cam, Math.cos(a) * 1.125, Math.sin(a) * 1.125, 0.02);
-      c.beginPath(); c.arc(ppp.px, ppp.py, Math.max(1.8, ppp.k * 0.035), 0, Math.PI * 2);
+      c.beginPath(); c.arc(px(1.125, a), py(1.125, a), Math.max(1.8, k * 0.035), 0, Math.PI * 2);
       c.fillStyle = '#ffe08a'; c.fill(); c.lineWidth = 1; c.strokeStyle = '#4a2a08'; c.stroke();
     }
-    // ラベル（暗いピルに白文字）
+    // ラベル（暗いピルに白文字・水平のまま）
     c.textAlign = 'center'; c.textBaseline = 'middle';
     var Rmid = (R + RH) / 2;
     for (i = 0; i < PN; i++) {
       var kind2 = i === 0 ? 'jp' : (i === 5 ? 'ball' : (board[i] === '50' ? 'p50' : 'p20'));
       var sl2 = STC2_STYLE[kind2];
       var la = theta + (i + 0.5) * SG;
-      var lp = m3Proj(cam, Math.cos(la) * Rmid, Math.sin(la) * Rmid, 0.01);
-      var sc = lp.k / kc;
-      var f1 = '700 ' + Math.round(w * 0.042 * sc) + 'px "Barlow Condensed", "Pretendard", sans-serif';
-      var f2 = '700 ' + Math.round(w * 0.034 * sc) + 'px "Barlow Condensed", "Pretendard", sans-serif';
-      var tw, ph2, pw;
+      var lx = px(Rmid, la), ly = py(Rmid, la);
+      var f1 = '700 ' + Math.round(w * 0.040) + 'px "Barlow Condensed", "Pretendard", sans-serif';
+      var f2 = '700 ' + Math.round(w * 0.033) + 'px "Barlow Condensed", "Pretendard", sans-serif';
+      var pw, ph2;
       if (sl2.l2) {
         c.font = f1; var tw1 = c.measureText(sl2.l1).width;
         c.font = f2; var tw2 = c.measureText(sl2.l2).width;
-        pw = Math.max(tw1, tw2) + w * 0.034 * sc; ph2 = w * 0.086 * sc;
+        pw = Math.max(tw1, tw2) + w * 0.030; ph2 = w * 0.084;
       } else {
-        c.font = f1; pw = c.measureText(sl2.l1).width + w * 0.030 * sc; ph2 = w * 0.058 * sc;
+        c.font = f1; pw = c.measureText(sl2.l1).width + w * 0.026; ph2 = w * 0.056;
       }
-      cruhnRoundRect(c, lp.px - pw / 2, lp.py - ph2 / 2, pw, ph2, Math.min(ph2 / 2, w * 0.018 * sc));
+      cruhnRoundRect(c, lx - pw / 2, ly - ph2 / 2, pw, ph2, Math.min(ph2 / 2, w * 0.018));
       c.fillStyle = 'rgba(18,6,8,0.74)'; c.fill();
       c.lineWidth = Math.max(1, w * 0.004); c.strokeStyle = sl2.c1; c.stroke();
       c.fillStyle = '#fff6dc';
       if (sl2.l2) {
-        c.font = f1; c.fillText(sl2.l1, lp.px, lp.py - w * 0.020 * sc);
-        c.font = f2; c.fillText(sl2.l2, lp.px, lp.py + w * 0.022 * sc);
+        c.font = f1; c.fillText(sl2.l1, lx, ly - w * 0.019);
+        c.font = f2; c.fillText(sl2.l2, lx, ly + w * 0.022);
       } else {
-        c.font = f1; c.fillText(sl2.l1, lp.px, lp.py + 0.5);
+        c.font = f1; c.fillText(sl2.l1, lx, ly + 0.5);
       }
     }
     // 中央ハブ
-    m3Path(c, m3Circle(cam, 0, 0, RH, 0.03, 26));
-    var hg = c.createRadialGradient(cc.px - RH * kc * 0.3, cc.py - RH * kc * 0.3, RH * kc * 0.1, cc.px, cc.py, RH * kc);
+    c.beginPath(); c.arc(cx, cy, RH * k, 0, Math.PI * 2);
+    var hg = c.createRadialGradient(cx - RH * k * 0.3, cy - RH * k * 0.3, RH * k * 0.1, cx, cy, RH * k);
     hg.addColorStop(0, thm.rimA); hg.addColorStop(0.5, thm.rimC); hg.addColorStop(1, thm.rimD);
     c.fillStyle = hg; c.fill();
     c.lineWidth = Math.max(1.8, w * 0.010); c.strokeStyle = thm.rimA; c.stroke();
     c.fillStyle = '#fff6dc';
     c.font = '700 ' + Math.round(w * 0.042) + 'px "Barlow Condensed", "Pretendard", sans-serif';
-    c.fillText('STC', cc.px, cc.py - w * 0.006);
+    c.fillText('STC', cx, cy - w * 0.006);
     c.font = '700 ' + Math.round(w * 0.030) + 'px "Barlow Condensed", "Pretendard", sans-serif';
-    c.fillText(thm.label, cc.px, cc.py + w * 0.028);
-    // 上部の固定ポインター
-    var pb = m3Proj(cam, 0, -(R + 0.20), 0.02);
-    var pt = m3Proj(cam, 0, -(R - 0.04), 0.02);
-    var dx = pt.px - pb.px, dy = pt.py - pb.py, dl = Math.sqrt(dx * dx + dy * dy) || 1;
-    var ux = dx / dl, uy = dy / dl, px2 = -uy, py2 = ux, pw2 = Math.max(5, kc * 0.085);
+    c.fillText(thm.label, cx, cy + w * 0.028);
+    // 上部の固定ポインター（真上から円盤の縁へ向かう金色の三角）
+    var pApexY = cy - (R - 0.03) * k, pBaseY = cy - (R + 0.25) * k, pw3 = w * 0.038;
     c.beginPath();
-    c.moveTo(pt.px, pt.py);
-    c.lineTo(pb.px + px2 * pw2, pb.py + py2 * pw2);
-    c.lineTo(pb.px - px2 * pw2, pb.py - py2 * pw2);
+    c.moveTo(cx, pApexY);
+    c.lineTo(cx - pw3, pBaseY);
+    c.lineTo(cx + pw3, pBaseY);
     c.closePath();
     c.fillStyle = '#ffe27a'; c.fill();
     c.lineWidth = 2; c.strokeStyle = '#5a2a08'; c.stroke();
@@ -5691,7 +5854,7 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
   }
   function stcDraw() {
     if (!sat.ftShow || !stc.stage) return;
-    if (stc.stage === 1) { stcStage1Banner(); stc1Draw(); }
+    if (stc.stage === 1 || stc.stage === 1.5) { stcStage1Banner(); stc1Draw(); }
     else { stcRoulDraw(); stc2Draw(); }
   }
 
@@ -7478,7 +7641,12 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
     triplebingo: { cls: 'redgold', text: 'TRIPLE BINGO!', dur: 1.0 },
     jpchance:    { cls: 'redgold', text: 'JP CHANCE!!',   dur: 1.0 },
     triple:      { cls: 'light',   text: '3-MATCH! +WIN', dur: 0.7 },
-    reach:       { cls: 'reach',   text: 'REACH!!',       dur: 0.8 }
+    reach:       { cls: 'reach',   text: 'REACH!!',       dur: 0.8 },
+    // 第13弾: 場面転換前のカットイン（約0.8秒）
+    stcstart:    { cls: 'gold',    text: 'STATION CHALLENGE', dur: 0.8 },
+    stccolor:    { cls: 'gold',    text: 'RED',               dur: 0.8 },
+    stcjpc:      { cls: 'redgold', text: 'RED JPC',           dur: 0.8 },
+    nextstage:   { cls: 'gold',    text: 'NEXT STAGE',        dur: 0.8 }
   };
   var CUTIN_ORDER = ['seven', 'fever', 'triplebingo', 'jpchance', 'triple', 'reach'];
   var cutinViewA = document.getElementById('cutinViewA');
@@ -7737,20 +7905,19 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
     var win = 0, msg = '';
     prize = prize || {};
     if (prize.type === 'jp') {
-      if (color === 'red') {
+      // 第13弾: JACKPOT（独立枠）は 3色共通。それ以外は その色の JP（RED/BLUE/GOLD JP）
+      if (prize.jackpot || prize.seven) {
+        win = E.takeJackpotPool(state); E.enqueueFieldPayout(state, win);
+        msg = (color === 'red' ? 'RED JPC' : color === 'blue' ? 'BLUE JPC' : 'GOLD JPC') + ' · JACKPOT ' + fmt(win) + 'WIN';
+      } else if (color === 'red') {
         win = Math.round(state.mfBronze); state.mfBronze = CFG.MF_JP_BRONZE_RESET; E.enqueueFieldPayout(state, win);
         msg = 'RED JPC · RED JP ' + fmt(win) + 'WIN';
       } else if (color === 'blue') {
         win = Math.round(state.mfSilver); state.mfSilver = CFG.MF_JP_SILVER_RESET; E.enqueueFieldPayout(state, win);
         msg = 'BLUE JPC · BLUE JP ' + fmt(win) + 'WIN';
       } else if (color === 'gold') {
-        if (prize.seven || prize.jackpot) {
-          win = E.takeJackpotPool(state); E.enqueueFieldPayout(state, win);
-          msg = 'GOLD JPC · JACKPOT ' + fmt(win) + 'WIN';
-        } else {
-          win = Math.round(state.mfGold); state.mfGold = CFG.MF_JP_GOLD_RESET; E.enqueueFieldPayout(state, win);
-          msg = 'GOLD JPC · GOLD JP ' + fmt(win) + 'WIN';
-        }
+        win = Math.round(state.mfGold); state.mfGold = CFG.MF_JP_GOLD_RESET; E.enqueueFieldPayout(state, win);
+        msg = 'GOLD JPC · GOLD JP ' + fmt(win) + 'WIN';
       }
     } else if (prize.type === 'medals') {
       win = Math.max(0, Math.round(prize.amount || 0));
@@ -7814,6 +7981,7 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
       if (jpcOverlay) jpcOverlay.setAttribute('data-jpc-phase', ph || 'idle');
       if (jpcCurrent) jpcCurrent.phase = ph || 'idle';
     },
+    cutin: function (kind, text) { return showCutin(kind, text); },   // 第13弾: JPC モジュールから場面転換カットイン（NEXT STAGE 等）
     showResult: function (title, sub) {
       jpcResultTitleEl.textContent = title || '';
       jpcResultSubEl.textContent = sub || '';
@@ -8073,6 +8241,7 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
 
     E.update(state, dt);
     drainEvents(dt);
+    updateSatPending(dt);   // 第13弾: 3球目のあとの STC 開始待ち（約0.8秒のカットイン）
     updateCutin(dt);        // 第5弾→第12弾: カットインの残り時間
     updateGoalTower(dt);    // 第10弾: GOAL 10穴クルーンのタワー演出タイマー
     updateReels(dt);

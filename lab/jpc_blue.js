@@ -1,7 +1,9 @@
 /*!
- * jpc_blue.js — 第10弾: 青JPC モジュール（window.JPCBlue）
- *   ・8ポケット高速回転サテライト（本物の物理演算・結果先決めなし）
- *   ・外れても +100〜+250 ／ 当たれば BLUE JP（mfSilver プール）獲得
+ * jpc_blue.js — 青JPC モジュール（window.JPCBlue）
+ *   第13弾: 3色JPC統一 — GOLD のルールに揃えた 2段クルーン（本物の物理演算・結果先決めなし）
+ *       上段3穴: NEXT（下段へ）／100WIN／150WIN
+ *       下段5穴: BLUE JP（2000固定）／JACKPOT（独立枠）／500WIN／300WIN／300WIN
+ *   ・NEXT 突破の前に約0.8秒のカットイン「NEXT STAGE」
  *   ・OKボタンなし（結果表示から約1.3秒で自動クローズ・タップで即スキップ）
  *   ・持ちメダル・JPプールの反映は本体の window.JPCB ブリッジ経由
  */
@@ -10,163 +12,176 @@
 
   var M = { id: 'blue', active: false, phase: 'idle', t: 0, timeouts: 0, result: null, __last: null };
   var AUTO_CLOSE = 1.3;
-
-  // 8ポケット高速回転サテライトの物理定数（R = ポケット円盤の外半径 = 1.0）
-  var SP = {
-    R_OUT: 1.0, R_HUB: 0.36, R_WALL: 1.30, RB: 0.085, RS: 0.022,
-    RPIN: 0.06, R_PIN: 1.02,
-    G_IN: 2.8, K_TRACK: 0.80, K_POCKET: 2.8,
-    E_WALL: 0.15, E_SEP: 0.55, E_PIN: 0.60, E_HUB: 0.40,
-    H: 1 / 120, V_SETTLE: 0.07, T_SETTLE: 0.30, MAXT: 12.0,
-    V0L: 2.2, V0H: 0.5,
-    W0L: 8.5, W0H: 2.5, TL: 2.0, TH: 0.5      // 高速回転（従来 6.0〜7.2 より速い 8.5〜11.0 rad/s）
+  var NEXT_T = 0.8;   // 第13弾: 上段 NEXT → 下段 の間（カットイン NEXT STAGE）
+  var BP = {
+    G: 34, RS: 2.0, R_WALL: 1.0, RB: 0.05, E_WALL: 0.42, K_AIR: 0.30, MU_ROLL: 0.008,
+    H: 1 / 180, FALL_DEPTH: 0.09, V0F: 0.72, V0R: 0.26, MAXT: 18,
+    STALL_V: 0.10, STALL_T: 0.5, JITTER: 12.0, STALL_BURST: 1.5
   };
-  var BLUE_POCKETS = [
-    { key: 'bluejp', l1: 'BLUE',  l2: 'JP',  c1: '#6fc0ff', c2: '#0e4f8f', ink: '#f0faff' },
-    { key: 'p100',   l1: '+100',  l2: '',    c1: '#4ecb7e', c2: '#1c8442', ink: '#06210f' },
-    { key: 'p150',   l1: '+150',  l2: '',    c1: '#ffd35c', c2: '#c98a12', ink: '#2a1400' },
-    { key: 'p200',   l1: '+200',  l2: '',    c1: '#ff9a5c', c2: '#b3320a', ink: '#fff6ee' },
-    { key: 'p250',   l1: '+250',  l2: '',    c1: '#b48bff', c2: '#5a2ab3', ink: '#150430' },
-    { key: 'p100b',  l1: '+100',  l2: '',    c1: '#4ecb7e', c2: '#1c8442', ink: '#06210f' },
-    { key: 'p150b',  l1: '+150',  l2: '',    c1: '#ffd35c', c2: '#c98a12', ink: '#2a1400' },
-    { key: 'p200b',  l1: '+200',  l2: '',    c1: '#ff9a5c', c2: '#b3320a', ink: '#fff6ee' }
-  ];
-  var BN = BLUE_POCKETS.length;
-  var SEG = Math.PI * 2 / BN;
+  var STAGE1 = {
+    label: 'BLUE JPC 上段（3穴）', dist: 0.40, R_HOLE: 0.115, R_PIT: 0.25, D: 0.10, lblR: 0.74,
+    holes: [
+      { key: 'next', l1: 'NEXT',   col: '#ffe55c', ang: -90 },
+      { key: 'p100', l1: '100WIN', col: '#7dffb0', ang: 150 },
+      { key: 'p150', l1: '150WIN', col: '#8fd6ff', ang: 30 }
+    ]
+  };
+  var STAGE2 = {
+    label: 'BLUE JPC 下段（5穴）', dist: 0.48, R_HOLE: 0.11, R_PIT: 0.21, D: 0.10, lblR: 0.80,
+    holes: [
+      { key: 'bluejp',  l1: 'BLUE JP', col: '#6fc0ff', ang: -90 },
+      { key: 'jackpot', l1: 'JACKPOT', col: '#ff9a5c', ang: -18 },
+      { key: 'p500',    l1: '500WIN',  col: '#8fd6ff', ang: 54 },
+      { key: 'p300c',   l1: '300WIN',  col: '#7dffb0', ang: 126 },
+      { key: 'p300d',   l1: '300WIN',  col: '#b48bff', ang: 198 }
+    ]
+  };
 
   function $(id) { return document.getElementById(id); }
   function canvasEl() { return $('jpcCanvas'); }
   function bridge() { return root.JPCB; }
 
-  var ST = { phys: null, acc: 0, landT: 0, autoT: 0, theta0: 0, omega0: 0, wheelT: 0, theta: 0 };
-
-  function wheelAt(t) {
-    if (t >= ST.wheelT) return { th: ST.theta0 + ST.omega0 * ST.wheelT / 2, om: 0 };
-    return { th: ST.theta0 + ST.omega0 * (t - t * t / (2 * ST.wheelT)), om: ST.omega0 * (1 - t / ST.wheelT) };
+  function bowlSlope(r) { var RS = BP.RS; if (r > RS * 0.999) r = RS * 0.999; return r / Math.sqrt(RS * RS - r * r); }
+  function holePositions(def) {
+    var arr = [];
+    for (var i = 0; i < def.holes.length; i++) {
+      var h = def.holes[i], a = h.ang * Math.PI / 180;
+      arr.push({ idx: i, key: h.key, l1: h.l1, col: h.col, x: def.dist * Math.cos(a), y: def.dist * Math.sin(a) });
+    }
+    return arr;
   }
-  function initPhysics() {
-    ST.theta0 = Math.random() * Math.PI * 2;
-    ST.omega0 = SP.W0L + Math.random() * SP.W0H;
-    ST.wheelT = SP.TL + Math.random() * SP.TH;
-    var phi0 = Math.random() * Math.PI * 2;
-    var v0 = SP.V0L + Math.random() * SP.V0H;
-    var r0 = SP.R_WALL - SP.RB - 0.004;
-    var w = wheelAt(0);
-    ST.theta = w.th;
-    ST.phys = {
-      x: r0 * Math.cos(phi0), y: r0 * Math.sin(phi0),
-      vx: v0 * Math.sin(phi0), vy: -v0 * Math.cos(phi0),
-      t: 0, settleT: 0, th: w.th, om: w.om, done: false, pocket: -1, steps: 0
+  var ST = { def: null, holes: null, ball: null, acc: 0, landT: 0, autoT: 0, transT: 0, trail: [], trailStep: 0, stage: 1, stage1: null, path: [] };
+
+  function newBall() {
+    var r0 = BP.R_WALL - BP.RB - 0.01;
+    var vc = Math.sqrt(BP.G * bowlSlope(r0) * r0);
+    var th = Math.random() * Math.PI * 2;
+    var dir = Math.random() < 0.5 ? 1 : -1;
+    var v0 = vc * (BP.V0F + BP.V0R * Math.random());
+    return {
+      x: r0 * Math.cos(th), y: r0 * Math.sin(th),
+      vx: -Math.sin(th) * v0 * dir, vy: Math.cos(th) * v0 * dir,
+      t: 0, fallT: 0, drop: 0, stallT: 0, done: false, hole: -1, steps: 0, jitter: 0
     };
   }
-  function physStep(h) {
-    var p = ST.phys;
-    p.t += h;
-    var w = wheelAt(p.t);
-    p.th = w.th; p.om = w.om;
-    var om = p.om;
+
+  function stepBall(p, h, def, holes) {
+    if (p.done) return;
     var x = p.x, y = p.y, vx = p.vx, vy = p.vy;
-    var i, a, dx, dy, s, cx, cy, ox, oy, d, nx, ny, vn, tx, ty, vt, mind, ux, uy, rvx, rvy;
-    var r = Math.sqrt(x * x + y * y) || 1e-6;
-    vx -= SP.G_IN * (x / r) * h;
-    vy -= SP.G_IN * (y / r) * h;
-    var damp = Math.exp(-(r < SP.R_OUT ? SP.K_POCKET : SP.K_TRACK) * h);
-    vx *= damp; vy *= damp;
-    x += vx * h; y += vy * h;
-    r = Math.sqrt(x * x + y * y) || 1e-6;
-    if (r > SP.R_WALL - SP.RB) {
-      nx = x / r; ny = y / r;
-      x = nx * (SP.R_WALL - SP.RB); y = ny * (SP.R_WALL - SP.RB);
-      vn = vx * nx + vy * ny;
+    var r = Math.sqrt(x * x + y * y); if (r < 1e-6) r = 1e-6;
+    var i;
+    if (p.fallT > 0) {
+      x += vx * h; y += vy * h;
+    } else {
+      var gz = bowlSlope(r);
+      var ax = -BP.G * gz * (x / r), ay = -BP.G * gz * (y / r);
+      var ni = -1, nd = 1e9;
+      for (i = 0; i < holes.length; i++) {
+        var hh = holes[i], dx = x - hh.x, dy = y - hh.y, d = Math.sqrt(dx * dx + dy * dy);
+        if (d < nd) { nd = d; ni = i; }
+      }
+      if (ni >= 0 && nd > def.R_HOLE && nd < def.R_PIT) {
+        var u = (nd - def.R_HOLE) / (def.R_PIT - def.R_HOLE);
+        var f = 4 * def.D * u * (1 - u * u) / (def.R_PIT - def.R_HOLE);
+        ax -= BP.G * f * (x - holes[ni].x) / nd;
+        ay -= BP.G * f * (y - holes[ni].y) / nd;
+      }
+      var sp0 = Math.sqrt(vx * vx + vy * vy);
+      if (nd >= def.R_HOLE) {
+        if (sp0 < BP.STALL_V || p.stallT > BP.STALL_T) p.stallT += h; else p.stallT = 0;
+        if (p.stallT > BP.STALL_T + BP.STALL_BURST) p.stallT = 0;
+        if (p.stallT > BP.STALL_T) {
+          var ja = Math.random() * Math.PI * 2;
+          ax += Math.cos(ja) * BP.JITTER; ay += Math.sin(ja) * BP.JITTER;
+          p.jitter += 1;
+        }
+      }
+      vx += ax * h; vy += ay * h;
+      var damp = Math.exp(-BP.K_AIR * h);
+      vx *= damp; vy *= damp;
+      var sp = Math.sqrt(vx * vx + vy * vy), dv = BP.MU_ROLL * BP.G * h;
+      if (sp > 1e-9) { var kk = Math.max(0, 1 - dv / sp); vx *= kk; vy *= kk; }
+      x += vx * h; y += vy * h;
+    }
+    r = Math.sqrt(x * x + y * y); if (r < 1e-6) r = 1e-6;
+    if (r > BP.R_WALL - BP.RB) {
+      var nx = x / r, ny = y / r, lim = BP.R_WALL - BP.RB;
+      x = nx * lim; y = ny * lim;
+      var vn = vx * nx + vy * ny;
       if (vn > 0) {
-        tx = -ny; ty = nx; vt = (vx * tx + vy * ty) * 0.995; vn = -SP.E_WALL * vn;
+        var tx = -ny, ty = nx, vt = (vx * tx + vy * ty) * 0.985;
+        vn = -BP.E_WALL * vn;
         vx = vn * nx + vt * tx; vy = vn * ny + vt * ty;
       }
     }
-    r = Math.sqrt(x * x + y * y) || 1e-6;
-    if (r < SP.R_HUB + SP.RB) {
-      nx = x / r; ny = y / r;
-      x = nx * (SP.R_HUB + SP.RB); y = ny * (SP.R_HUB + SP.RB);
-      ux = om * (-ny * SP.R_HUB); uy = om * (nx * SP.R_HUB);
-      rvx = vx - ux; rvy = vy - uy;
-      vn = rvx * nx + rvy * ny;
-      if (vn < 0) {
-        tx = -ny; ty = nx; vt = (rvx * tx + rvy * ty) * 0.9; vn = -SP.E_HUB * vn;
-        vx = ux + vn * nx + vt * tx; vy = uy + vn * ny + vt * ty;
-      }
+    p.x = x; p.y = y; p.vx = vx; p.vy = vy; p.t += h; p.steps += 1;
+    var dn = 1e9, di = -1;
+    for (i = 0; i < holes.length; i++) {
+      var qx = x - holes[i].x, qy = y - holes[i].y;
+      var dd = Math.sqrt(qx * qx + qy * qy);
+      if (dd < dn) { dn = dd; di = i; }
     }
-    for (i = 0; i < BN; i++) {
-      a = p.th + i * SEG;
-      dx = Math.cos(a); dy = Math.sin(a);
-      s = x * dx + y * dy;
-      if (s < SP.R_HUB) s = SP.R_HUB; else if (s > SP.R_OUT) s = SP.R_OUT;
-      cx = s * dx; cy = s * dy;
-      ox = x - cx; oy = y - cy;
-      d = Math.sqrt(ox * ox + oy * oy); mind = SP.RB + SP.RS;
-      if (d < mind) {
-        if (d < 1e-9) { ox = 0; oy = 1e-4; d = 1e-4; }
-        nx = ox / d; ny = oy / d;
-        x += nx * (mind - d); y += ny * (mind - d);
-        ux = om * (-cy); uy = om * cx;
-        rvx = vx - ux; rvy = vy - uy;
-        vn = rvx * nx + rvy * ny;
-        if (vn < 0) {
-          tx = -ny; ty = nx; vt = (rvx * tx + rvy * ty) * 0.94; vn = -SP.E_SEP * vn;
-          vx = ux + vn * nx + vt * tx; vy = uy + vn * ny + vt * ty;
-        }
-      }
-    }
-    for (i = 0; i < BN; i++) {
-      a = p.th + i * SEG;
-      cx = SP.R_PIN * Math.cos(a); cy = SP.R_PIN * Math.sin(a);
-      ox = x - cx; oy = y - cy;
-      d = Math.sqrt(ox * ox + oy * oy); mind = SP.RB + SP.RPIN;
-      if (d < mind) {
-        if (d < 1e-9) { ox = 1e-4; oy = 0; d = 1e-4; }
-        nx = ox / d; ny = oy / d;
-        x += nx * (mind - d); y += ny * (mind - d);
-        ux = om * (-cy); uy = om * cx;
-        rvx = vx - ux; rvy = vy - uy;
-        vn = rvx * nx + rvy * ny;
-        if (vn < 0) {
-          tx = -ny; ty = nx; vt = (rvx * tx + rvy * ty) * 0.95; vn = -SP.E_PIN * vn;
-          vx = ux + vn * nx + vt * tx; vy = uy + vn * ny + vt * ty;
-        }
-      }
-    }
-    p.x = x; p.y = y; p.vx = vx; p.vy = vy; p.steps += 1;
-    r = Math.sqrt(x * x + y * y);
-    var sp = Math.sqrt(vx * vx + vy * vy);
-    if (r < SP.R_OUT && sp < SP.V_SETTLE) p.settleT += h; else p.settleT = 0;
-    if (p.settleT >= SP.T_SETTLE || p.t >= SP.MAXT) {
-      var ang = Math.atan2(y, x);
-      var rel = ((ang - p.th) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
-      var k = Math.floor(rel / SEG) % BN;
-      if (!(k >= 0 && k < BN)) k = 0;
-      p.pocket = k;
-      p.done = true;
-      if (p.t >= SP.MAXT) { p.vx = 0; p.vy = 0; M.timeouts += 1; }
+    if (dn < def.R_HOLE) {
+      p.fallT += h;
+      p.drop = 0.5 * BP.G * p.fallT * p.fallT;
+      if (p.drop > BP.FALL_DEPTH) { p.done = true; p.hole = di; }
+    } else { p.fallT = 0; p.drop = 0; }
+    if (!p.done && p.t >= BP.MAXT) {
+      var ja2 = Math.random() * Math.PI * 2;
+      p.vx += Math.cos(ja2) * 1.1; p.vy += Math.sin(ja2) * 1.1;
+      p.jitter += 1;
+      M.timeouts += 1;
     }
   }
 
-  function landed() {
-    var k = ST.phys ? ST.phys.pocket : 0;
-    if (!(k >= 0 && k < BN)) k = 0;
-    var pk = BLUE_POCKETS[k];
-    ST.landT = 0; ST.autoT = 0;
-    if (pk.key === 'bluejp') {
-      var pool = bridge() ? bridge().poolOf('blue') : 0;
-      M.result = { type: 'jp', pocket: k, pool: pool };
-      if (bridge()) bridge().showResult('BLUE JP WIN', pool + 'WIN');
+  function setupStage(n) {
+    ST.stage = n;
+    ST.def = (n === 1) ? STAGE1 : STAGE2;
+    ST.holes = holePositions(ST.def);
+    ST.ball = newBall();
+    ST.acc = 0; ST.landT = 0; ST.trail = []; ST.trailStep = 0;
+    if (bridge()) {
+      bridge().stage('STAGE ' + n + ' / 2');
+      bridge().sub(n === 1 ? 'STAGE 1 · 3-HOLE CRUHN' : 'STAGE 2 · 5-HOLE CRUHN');
+    }
+  }
+
+  function stageDone() {
+    var h = ST.holes[ST.ball.hole] || ST.holes[0];
+    ST.path.push({ stage: ST.stage, key: h.key, label: h.l1, hole: ST.ball.hole,
+                   t: Math.round(ST.ball.t * 1000) / 1000, steps: ST.ball.steps, jitter: ST.ball.jitter });
+    if (ST.stage === 1) {
+      ST.stage1 = h.key;
+      if (h.key === 'next') {
+        // 上段突破 → 第13弾: 約0.8秒のカットイン「NEXT STAGE」を挟んで下段5穴へ
+        M.phase = 'trans';
+        ST.transT = NEXT_T;
+        if (bridge()) bridge().sub('STAGE 1 CLEAR!');
+        if (bridge() && bridge().cutin) bridge().cutin('nextstage');
+        draw();
+        return;
+      }
+      // 上段で 100WIN / 150WIN 確定（下段へ届かず）
+      var amt1 = parseInt(h.key.replace('p', ''), 10) || 0;
+      M.result = { type: 'medals', amount: amt1, stage1: h.key };
+      if (bridge()) bridge().showResult(amt1 + 'WIN', 'STAGE 1');
+    } else if (h.key === 'bluejp') {
+      var poolB = bridge() ? bridge().poolOf('blue') : 0;
+      M.result = { type: 'jp', pool: poolB, stage1: 'next' };
+      if (bridge()) bridge().showResult('BLUE JP WIN', poolB + 'WIN');
+    } else if (h.key === 'jackpot') {
+      var poolJ = bridge() ? (bridge().jackpotPool ? bridge().jackpotPool() : bridge().sevenPool()) : 0;
+      M.result = { type: 'jp', jackpot: true, pool: poolJ, stage1: 'next' };
+      if (bridge()) bridge().showResult('JACKPOT WIN', poolJ + 'WIN');
     } else {
-      var amt = parseInt(pk.key.replace('p', ''), 10) || 0;
-      M.result = { type: 'medals', amount: amt, pocket: k };
-      if (bridge()) bridge().showResult(amt + 'WIN', 'POCKET ' + pk.l1);
+      var amt = parseInt(h.key.replace('p', ''), 10) || 0;
+      M.result = { type: 'medals', amount: amt, stage1: 'next' };
+      if (bridge()) bridge().showResult(amt + 'WIN', 'STAGE 2');
     }
     M.phase = 'result';
-    M.__last = { id: 'blue', pocket: k, key: pk.key, result: M.result, timeouts: M.timeouts,
-                 t: Math.round(M.t * 1000) / 1000, steps: ST.phys ? ST.phys.steps : 0,
-                 omega0: Math.round(ST.omega0 * 100) / 100, okShown: false };
+    ST.autoT = 0; ST.landT = 0;
+    M.__last = { id: 'blue', stage: ST.stage, stage1: ST.stage1, path: ST.path.slice(), result: M.result,
+                 timeouts: M.timeouts, t: Math.round(M.t * 1000) / 1000, okShown: false };
     draw();
   }
 
@@ -180,16 +195,14 @@
 
   M.start = function (opts) {
     M.active = true; M.phase = 'spin'; M.t = 0; M.timeouts = 0; M.result = null; M.__last = null;
-    ST.acc = 0; ST.landT = 0; ST.autoT = 0;
+    ST.stage1 = null; ST.path = []; ST.autoT = 0; ST.transT = 0;
     ST.opts = opts || {};
-    initPhysics();
     if (bridge()) {
       bridge().title('BLUE JPC', 'blue');
       bridge().badge('JACKPOT CHALLENGE');
-      bridge().sub('8-POCKET SATELLITE');
-      bridge().stage('');
       bridge().setPhase('spin');
     }
+    setupStage(1);
     draw();
   };
 
@@ -197,16 +210,31 @@
     if (!M.active) return;
     M.t += dt;
     if (M.phase === 'spin') {
-      var p = ST.phys;
       ST.acc += Math.min(dt, 0.05);
       var guard = 0;
-      while (ST.acc >= SP.H && !p.done && guard++ < 12) {
-        ST.acc -= SP.H;
-        physStep(SP.H);
+      while (ST.acc >= BP.H && guard++ < 24 && !ST.ball.done) {
+        ST.acc -= BP.H;
+        stepBall(ST.ball, BP.H, ST.def, ST.holes);
       }
       if (ST.acc > 0.25) ST.acc = 0;
-      if (p.done) landed();
-      else draw();
+      if (!ST.ball.done) {
+        ST.trailStep += 1;
+        if (ST.trailStep >= 8 && ST.ball.fallT === 0) {
+          ST.trailStep = 0;
+          ST.trail.push({ x: ST.ball.x, y: ST.ball.y });
+          if (ST.trail.length > 32) ST.trail.shift();
+        }
+      }
+      if (ST.ball.done) stageDone();
+      draw();
+    } else if (M.phase === 'trans') {
+      ST.transT -= dt;
+      ST.landT += dt;
+      if (ST.transT <= 0) {
+        M.phase = 'spin';
+        setupStage(2);
+      }
+      draw();
     } else if (M.phase === 'result') {
       ST.landT += dt;
       ST.autoT += dt;
@@ -219,6 +247,9 @@
     if (M.active && M.phase === 'result') finish();
   };
 
+  // ---- 描画（斜め3D・window.MP3D の共通ボウル描画へ） ----
+  var BLUE_THEME = { glow: 'rgba(20,70,120,0.50)', rimA: '#d7f2ff', rimB: '#4e9be0', rimC: '#1b5f9a', rimD: '#0a2c4a',
+                     dishA: '#081826', dishB: '#0f314e', dishC: '#1c567e', dishD: '#0e3550' };
   function setupCanvas() {
     var cv = canvasEl();
     if (!cv) return null;
@@ -228,7 +259,7 @@
     var dpr = Math.min(2, root.devicePixelRatio || 1);
     cv.width = Math.round(cssW * dpr);
     cv.height = Math.round(cssW * dpr);
-    cv.setAttribute('aria-label', 'BLUE JPC 8-POCKET SATELLITE');
+    cv.setAttribute('aria-label', 'BLUE JPC 2-STAGE CRUHN');
     return { cv: cv, w: cssW, dpr: dpr };
   }
   function draw() {
@@ -240,22 +271,21 @@
     var w = info.w, dpr = info.dpr;
     c.setTransform(dpr, 0, 0, dpr, 0, 0);
     c.clearRect(0, 0, w, w);
-    var M3 = root.MP3D, p = ST.phys;
-    if (!M3 || !p) return;
+    var M3 = root.MP3D;
+    if (!M3 || !ST.holes || !ST.def) return;
     var cam = M3.cam(w, w);
-    M3.drawWheel(c, {
+    var hl = [], i, hs = ST.holes;
+    for (i = 0; i < hs.length; i++) hl.push({ x: hs[i].x, y: hs[i].y, col: hs[i].col, l1: hs[i].l1, l2: '' });
+    var p = ST.ball;
+    var winHole = (p && p.done && p.hole >= 0) ? p.hole : -1;
+    M3.drawBowl(c, {
       w: w, h: w, cam: cam,
-      P: { R_OUT: SP.R_OUT, R_HUB: SP.R_HUB, R_WALL: SP.R_WALL, R_PIN: SP.R_PIN, RPIN: SP.RPIN, RB: SP.RB, RING_R: 1.36 },
-      theta: p.th,
-      pockets: BLUE_POCKETS,
-      glow: 'rgba(20,70,120,0.55)',
-      trackCol: '#0b1c2c', trackRim: '#3a86c8', ringCol: '#3a86c8', boltCol: '#6fc0ff', sepCol: 'rgba(4,20,40,0.75)',
-      wallCol: '#06243e', pin0: '#eaf8ff', pin1: '#6fc0ff', pin2: '#1b5f8c',
-      hub0: '#103a5e', hub1: '#06203a', hub2: '#020a14', hubRing: '#6fc0ff', hubInk: '#bfe8ff',
-      hubL1: 'BLUE', hubL2: 'JPC', hubF1: 0.040, hubF2: 0.060,
-      pointerCol: '#bfe8ff', labelAlpha: 1,
-      winPocket: (p.done && p.pocket >= 0) ? p.pocket : -1, landT: ST.landT || 0,
-      ball: p
+      P: { RS: BP.RS, R_WALL: BP.R_WALL, RB: BP.RB, R_HOLE: ST.def.R_HOLE, R_PIT: ST.def.R_PIT, D: ST.def.D,
+           Z_RIM: 0.40, R_RIM: 1.07, R_BASE: 1.13 },
+      theme: BLUE_THEME, holes: hl, lblR: ST.def.lblR,
+      trail: ST.trail, ball: p, fallDepth: BP.FALL_DEPTH,
+      ballCols: ST.stage === 1 ? null : ['#eef8ff', '#7cc4ff', '#1b5f9a', '#06203a'],
+      winHole: winHole, landT: (M.phase === 'result' || M.phase === 'trans') ? ST.landT : 0
     });
   }
 

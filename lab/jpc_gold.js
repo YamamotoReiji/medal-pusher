@@ -1,9 +1,9 @@
 /*!
- * jpc_gold.js — 第10弾: 金JPC モジュール（window.JPCGold）
- *   ・2段クルーン（本物の物理演算・結果先決めなし）
- *       上段3穴: NEXT（下段へ）×1・+300×2 → 下段5穴: GOLD JP ／ JACKPOT ／ +500 ／ +300 ／ +300
- *   ・当たれば GOLD JP（2000固定）または JACKPOT（独立枠カウンター）
- *   ・第12弾: 旧「7JP」マスは JACKPOT に差し替えた（7JP はスロット777専用）
+ * jpc_gold.js — 金JPC モジュール（window.JPCGold）
+ *   第13弾: 3色JPC統一（GOLD のルールが基準）— 2段クルーン（本物の物理演算・結果先決めなし）
+ *       上段3穴: NEXT（下段へ）／100WIN／150WIN
+ *       下段5穴: GOLD JP（2000固定）／JACKPOT（独立枠）／500WIN／300WIN／300WIN
+ *   ・NEXT 突破の前に約0.8秒のカットイン「NEXT STAGE」
  *   ・OKボタンなし（結果表示から約1.3秒で自動クローズ・タップで即スキップ）
  *   ・持ちメダル・JPプールの反映は本体の window.JPCB ブリッジ経由
  */
@@ -12,6 +12,7 @@
 
   var M = { id: 'gold', active: false, phase: 'idle', t: 0, timeouts: 0, result: null, __last: null };
   var AUTO_CLOSE = 1.3;
+  var NEXT_T = 0.8;   // 第13弾: 上段 NEXT → 下段 の間（カットイン NEXT STAGE）
   var BP = {
     G: 34, RS: 2.0, R_WALL: 1.0, RB: 0.05, E_WALL: 0.42, K_AIR: 0.30, MU_ROLL: 0.008,
     H: 1 / 180, FALL_DEPTH: 0.09, V0F: 0.72, V0R: 0.26, MAXT: 18,
@@ -20,9 +21,9 @@
   var STAGE1 = {
     label: 'GOLD JPC 上段（3穴）', dist: 0.40, R_HOLE: 0.115, R_PIT: 0.25, D: 0.10, lblR: 0.74,
     holes: [
-      { key: 'next', l1: 'NEXT', col: '#ffe55c', ang: -90 },
-      { key: 'p300', l1: '+300', col: '#7dffb0', ang: 150 },
-      { key: 'p300b', l1: '+300', col: '#8fd6ff', ang: 30 }
+      { key: 'next', l1: 'NEXT',   col: '#ffe55c', ang: -90 },
+      { key: 'p100', l1: '100WIN', col: '#7dffb0', ang: 150 },
+      { key: 'p150', l1: '150WIN', col: '#8fd6ff', ang: 30 }
     ]
   };
   var STAGE2 = {
@@ -30,9 +31,9 @@
     holes: [
       { key: 'goldjp',  l1: 'GOLD JP', col: '#ffe55c', ang: -90 },
       { key: 'jackpot', l1: 'JACKPOT', col: '#ff9a5c', ang: -18 },
-      { key: 'p300c',  l1: '+300',    col: '#7dffb0', ang: 54 },
-      { key: 'p500',   l1: '+500',    col: '#8fd6ff', ang: 126 },
-      { key: 'p300d',  l1: '+300',    col: '#b48bff', ang: 198 }
+      { key: 'p500',    l1: '500WIN',  col: '#8fd6ff', ang: 54 },
+      { key: 'p300c',   l1: '300WIN',  col: '#7dffb0', ang: 126 },
+      { key: 'p300d',   l1: '300WIN',  col: '#b48bff', ang: 198 }
     ]
   };
 
@@ -152,16 +153,18 @@
     if (ST.stage === 1) {
       ST.stage1 = h.key;
       if (h.key === 'next') {
-        // 上段突破 → 約0.4秒の落下演出を挟んで下段5穴へ
+        // 上段突破 → 第13弾: 約0.8秒のカットイン「NEXT STAGE」を挟んで下段5穴へ
         M.phase = 'trans';
-        ST.transT = 0.4;
+        ST.transT = NEXT_T;
         if (bridge()) bridge().sub('STAGE 1 CLEAR!');
+        if (bridge() && bridge().cutin) bridge().cutin('nextstage');
         draw();
         return;
       }
-      // 上段で +300 確定（下段へ届かず）
-      M.result = { type: 'medals', amount: 300, stage1: 'p300' };
-      if (bridge()) bridge().showResult('300WIN', 'STAGE 1');
+      // 上段で 100WIN / 150WIN 確定（下段へ届かず）
+      var amt1 = parseInt(h.key.replace('p', ''), 10) || 0;
+      M.result = { type: 'medals', amount: amt1, stage1: h.key };
+      if (bridge()) bridge().showResult(amt1 + 'WIN', 'STAGE 1');
     } else if (h.key === 'goldjp') {
       var poolG = bridge() ? bridge().poolOf('gold') : 0;
       M.result = { type: 'jp', seven: false, pool: poolG, stage1: 'next' };

@@ -1,29 +1,39 @@
 /*!
- * jpc_red.js — 第10弾: 赤JPC モジュール（window.JPCRed）
- *   ・5穴クルーン × 2連チャンス（本物の物理演算・結果先決めなし）
- *   ・外れても +150〜+300（2回のうち良かった方）／当たれば RED JP（mfBronze プール）獲得
+ * jpc_red.js — 赤JPC モジュール（window.JPCRed）
+ *   第13弾: 3色JPC統一 — GOLD のルールに揃えた 2段クルーン（本物の物理演算・結果先決めなし）
+ *       上段3穴: NEXT（下段へ）／100WIN／150WIN
+ *       下段5穴: RED JP（2000固定）／JACKPOT（独立枠）／500WIN／300WIN／300WIN
+ *   ・NEXT 突破の前に約0.8秒のカットイン「NEXT STAGE」
  *   ・OKボタンなし（結果表示から約1.3秒で自動クローズ・タップで即スキップ）
  *   ・持ちメダル・JPプールの反映は本体の window.JPCB ブリッジ経由（同じミニアプリ内で完全共有）
  */
 (function (root) {
   'use strict';
 
-  var M = { id: 'red', active: false, phase: 'idle', t: 0, timeouts: 0, result: null, rounds: [], __last: null };
+  var M = { id: 'red', active: false, phase: 'idle', t: 0, timeouts: 0, result: null, __last: null };
   var AUTO_CLOSE = 1.3;
+  var NEXT_T = 0.8;   // 第13弾: 上段 NEXT → 下段 の間（カットイン NEXT STAGE）
   var BP = {
     G: 34, RS: 2.0, R_WALL: 1.0, RB: 0.05, E_WALL: 0.42, K_AIR: 0.30, MU_ROLL: 0.008,
     H: 1 / 180, FALL_DEPTH: 0.09, V0F: 0.72, V0R: 0.26, MAXT: 18,
     STALL_V: 0.10, STALL_T: 0.5, JITTER: 12.0, STALL_BURST: 1.5
   };
-  // 5穴クルーン（円環配置・隣接中心 2*0.48*sin36°=0.564 > 2*R_PIT=0.42 で穴同士の重なりゼロ）
-  var RED_DEF = {
-    label: 'RED JPC 5穴クルーン', dist: 0.48, R_HOLE: 0.11, R_PIT: 0.21, D: 0.10, lblR: 0.80,
+  var STAGE1 = {
+    label: 'RED JPC 上段（3穴）', dist: 0.40, R_HOLE: 0.115, R_PIT: 0.25, D: 0.10, lblR: 0.74,
     holes: [
-      { key: 'jp',   l1: 'RED JP', col: '#ff6a5c', ang: -90 },
-      { key: 'p150', l1: '+150',   col: '#ffd35c', ang: -18 },
-      { key: 'p200', l1: '+200',   col: '#7dffb0', ang: 54 },
-      { key: 'p300', l1: '+300',   col: '#8fd6ff', ang: 126 },
-      { key: 'p150b', l1: '+150',  col: '#ffd35c', ang: 198 }
+      { key: 'next', l1: 'NEXT',   col: '#ffe55c', ang: -90 },
+      { key: 'p100', l1: '100WIN', col: '#7dffb0', ang: 150 },
+      { key: 'p150', l1: '150WIN', col: '#8fd6ff', ang: 30 }
+    ]
+  };
+  var STAGE2 = {
+    label: 'RED JPC 下段（5穴）', dist: 0.48, R_HOLE: 0.11, R_PIT: 0.21, D: 0.10, lblR: 0.80,
+    holes: [
+      { key: 'redjp',   l1: 'RED JP',  col: '#ff6a5c', ang: -90 },
+      { key: 'jackpot', l1: 'JACKPOT', col: '#ff9a5c', ang: -18 },
+      { key: 'p500',    l1: '500WIN',  col: '#8fd6ff', ang: 54 },
+      { key: 'p300c',   l1: '300WIN',  col: '#7dffb0', ang: 126 },
+      { key: 'p300d',   l1: '300WIN',  col: '#b48bff', ang: 198 }
     ]
   };
 
@@ -31,7 +41,6 @@
   function canvasEl() { return $('jpcCanvas'); }
   function bridge() { return root.JPCB; }
 
-  function bowlZ(r) { var RS = BP.RS; if (r > RS * 0.999) r = RS * 0.999; return RS - Math.sqrt(RS * RS - r * r); }
   function bowlSlope(r) { var RS = BP.RS; if (r > RS * 0.999) r = RS * 0.999; return r / Math.sqrt(RS * RS - r * r); }
   function holePositions(def) {
     var arr = [];
@@ -41,7 +50,7 @@
     }
     return arr;
   }
-  var ST = { def: null, holes: null, ball: null, acc: 0, landT: 0, autoT: 0, trail: [], trailStep: 0, roundIdx: 0, rounds: [] };
+  var ST = { def: null, holes: null, ball: null, acc: 0, landT: 0, autoT: 0, transT: 0, trail: [], trailStep: 0, stage: 1, stage1: null, path: [] };
 
   function newBall() {
     var r0 = BP.R_WALL - BP.RB - 0.01;
@@ -56,7 +65,6 @@
     };
   }
 
-  // 1ステップ（h 秒）: すり鉢の勾配＋穴の縁の傾斜＋停滞時のみ等方ランダム揺らぎ（結果先決めなし）
   function stepBall(p, h, def, holes) {
     if (p.done) return;
     var x = p.x, y = p.y, vx = p.vx, vy = p.vy;
@@ -95,7 +103,6 @@
       if (sp > 1e-9) { var kk = Math.max(0, 1 - dv / sp); vx *= kk; vy *= kk; }
       x += vx * h; y += vy * h;
     }
-    // 外周リム壁
     r = Math.sqrt(x * x + y * y); if (r < 1e-6) r = 1e-6;
     if (r > BP.R_WALL - BP.RB) {
       var nx = x / r, ny = y / r, lim = BP.R_WALL - BP.RB;
@@ -108,7 +115,6 @@
       }
     }
     p.x = x; p.y = y; p.vx = vx; p.vy = vy; p.t += h; p.steps += 1;
-    // 穴の開口内へ入ったら支持なし → 自重で沈み切ったら確定
     var dn = 1e9, di = -1;
     for (i = 0; i < holes.length; i++) {
       var qx = x - holes[i].x, qy = y - holes[i].y;
@@ -128,42 +134,54 @@
     }
   }
 
-  function roundDone() {
-    var h = ST.holes[ST.ball.hole] || ST.holes[0];
-    var key = h.key;
-    var amt = key === 'jp' ? 0 : parseInt(key.replace('p', ''), 10) || 0;
-    ST.rounds.push({ key: key, label: h.l1, hole: ST.ball.hole, amount: amt,
-                     t: Math.round(ST.ball.t * 1000) / 1000, steps: ST.ball.steps, jitter: ST.ball.jitter });
-    if (key === 'jp' || ST.roundIdx >= 1) { finishRound(); return; }
-    ST.roundIdx = 1;
+  function setupStage(n) {
+    ST.stage = n;
+    ST.def = (n === 1) ? STAGE1 : STAGE2;
+    ST.holes = holePositions(ST.def);
     ST.ball = newBall();
     ST.acc = 0; ST.landT = 0; ST.trail = []; ST.trailStep = 0;
-    if (bridge()) bridge().stage('CHANCE 2 / 2');
-    if (bridge()) bridge().sub('CHANCE 2 / 2 · 5-HOLE CRUHN');
-    draw();
+    if (bridge()) {
+      bridge().stage('STAGE ' + n + ' / 2');
+      bridge().sub(n === 1 ? 'STAGE 1 · 3-HOLE CRUHN' : 'STAGE 2 · 5-HOLE CRUHN');
+    }
   }
 
-  function finishRound() {
-    var jp = false, best = 0;
-    for (var i = 0; i < ST.rounds.length; i++) {
-      if (ST.rounds[i].key === 'jp') jp = true;
-      if (ST.rounds[i].amount > best) best = ST.rounds[i].amount;
-    }
-    if (jp) {
-      var pool = bridge() ? bridge().poolOf('red') : 0;
-      M.result = { type: 'jp', pool: pool };
-      if (bridge()) bridge().showResult('RED JP WIN', pool + 'WIN');
+  function stageDone() {
+    var h = ST.holes[ST.ball.hole] || ST.holes[0];
+    ST.path.push({ stage: ST.stage, key: h.key, label: h.l1, hole: ST.ball.hole,
+                   t: Math.round(ST.ball.t * 1000) / 1000, steps: ST.ball.steps, jitter: ST.ball.jitter });
+    if (ST.stage === 1) {
+      ST.stage1 = h.key;
+      if (h.key === 'next') {
+        // 上段突破 → 第13弾: 約0.8秒のカットイン「NEXT STAGE」を挟んで下段5穴へ
+        M.phase = 'trans';
+        ST.transT = NEXT_T;
+        if (bridge()) bridge().sub('STAGE 1 CLEAR!');
+        if (bridge() && bridge().cutin) bridge().cutin('nextstage');
+        draw();
+        return;
+      }
+      // 上段で 100WIN / 150WIN 確定（下段へ届かず）
+      var amt1 = parseInt(h.key.replace('p', ''), 10) || 0;
+      M.result = { type: 'medals', amount: amt1, stage1: h.key };
+      if (bridge()) bridge().showResult(amt1 + 'WIN', 'STAGE 1');
+    } else if (h.key === 'redjp') {
+      var poolR = bridge() ? bridge().poolOf('red') : 0;
+      M.result = { type: 'jp', pool: poolR, stage1: 'next' };
+      if (bridge()) bridge().showResult('RED JP WIN', poolR + 'WIN');
+    } else if (h.key === 'jackpot') {
+      var poolJ = bridge() ? (bridge().jackpotPool ? bridge().jackpotPool() : bridge().sevenPool()) : 0;
+      M.result = { type: 'jp', jackpot: true, pool: poolJ, stage1: 'next' };
+      if (bridge()) bridge().showResult('JACKPOT WIN', poolJ + 'WIN');
     } else {
-      M.result = { type: 'medals', amount: best };
-      var r0 = ST.rounds[0] ? ST.rounds[0].label : '-';
-      var r1 = ST.rounds[1] ? ST.rounds[1].label : '-';
-      if (bridge()) bridge().showResult(best + 'WIN', 'R1 ' + r0 + ' / R2 ' + r1);
+      var amt = parseInt(h.key.replace('p', ''), 10) || 0;
+      M.result = { type: 'medals', amount: amt, stage1: 'next' };
+      if (bridge()) bridge().showResult(amt + 'WIN', 'STAGE 2');
     }
-    M.rounds = ST.rounds.slice();
     M.phase = 'result';
     ST.autoT = 0; ST.landT = 0;
-    M.__last = { id: 'red', rounds: M.rounds.slice(), result: M.result, timeouts: M.timeouts,
-                 t: Math.round(M.t * 1000) / 1000, okShown: false };
+    M.__last = { id: 'red', stage: ST.stage, stage1: ST.stage1, path: ST.path.slice(), result: M.result,
+                 timeouts: M.timeouts, t: Math.round(M.t * 1000) / 1000, okShown: false };
     draw();
   }
 
@@ -176,19 +194,15 @@
   }
 
   M.start = function (opts) {
-    M.active = true; M.phase = 'spin'; M.t = 0; M.timeouts = 0; M.result = null; M.rounds = []; M.__last = null;
-    ST.def = RED_DEF;
-    ST.holes = holePositions(RED_DEF);
-    ST.ball = newBall();
-    ST.acc = 0; ST.landT = 0; ST.autoT = 0; ST.trail = []; ST.trailStep = 0; ST.roundIdx = 0; ST.rounds = [];
+    M.active = true; M.phase = 'spin'; M.t = 0; M.timeouts = 0; M.result = null; M.__last = null;
+    ST.stage1 = null; ST.path = []; ST.autoT = 0; ST.transT = 0;
     ST.opts = opts || {};
     if (bridge()) {
       bridge().title('RED JPC', 'red');
       bridge().badge('JACKPOT CHALLENGE');
-      bridge().sub('5-HOLE CRUHN ×2');
-      bridge().stage('CHANCE 1 / 2');
       bridge().setPhase('spin');
     }
+    setupStage(1);
     draw();
   };
 
@@ -211,7 +225,15 @@
           if (ST.trail.length > 32) ST.trail.shift();
         }
       }
-      if (ST.ball.done) roundDone();
+      if (ST.ball.done) stageDone();
+      draw();
+    } else if (M.phase === 'trans') {
+      ST.transT -= dt;
+      ST.landT += dt;
+      if (ST.transT <= 0) {
+        M.phase = 'spin';
+        setupStage(2);
+      }
       draw();
     } else if (M.phase === 'result') {
       ST.landT += dt;
@@ -237,7 +259,7 @@
     var dpr = Math.min(2, root.devicePixelRatio || 1);
     cv.width = Math.round(cssW * dpr);
     cv.height = Math.round(cssW * dpr);
-    cv.setAttribute('aria-label', 'RED JPC 5-HOLE CRUHN');
+    cv.setAttribute('aria-label', 'RED JPC 2-STAGE CRUHN');
     return { cv: cv, w: cssW, dpr: dpr };
   }
   function draw() {
@@ -262,7 +284,8 @@
            Z_RIM: 0.40, R_RIM: 1.07, R_BASE: 1.13 },
       theme: RED_THEME, holes: hl, lblR: ST.def.lblR,
       trail: ST.trail, ball: p, fallDepth: BP.FALL_DEPTH,
-      winHole: winHole, landT: (M.phase === 'result' ? ST.landT : 0)
+      ballCols: ST.stage === 1 ? null : ['#fff0e6', '#ff9a8a', '#c9301e', '#5a1208'],
+      winHole: winHole, landT: (M.phase === 'result' || M.phase === 'trans') ? ST.landT : 0
     });
   }
 
