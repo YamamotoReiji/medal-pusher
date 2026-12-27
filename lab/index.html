@@ -4315,7 +4315,7 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
     { key: 'jp',    l1: 'JP',    l2: 'CHANCE', c1: '#ffe27a', c2: '#c98a12', ink: '#2a1400' },
     { key: 'p100',  l1: '+100',  l2: '',       c1: '#4ecb7e', c2: '#1c8442', ink: '#06210f' },
     { key: 'p300',  l1: '+300',  l2: '',       c1: '#ff7a6a', c2: '#b3231a', ink: '#2a0503' },
-    { key: 'red',   l1: 'RED',   l2: 'BALL',   c1: '#ff5d55', c2: '#8f1010', ink: '#fff3ee' },
+    { key: 'red',   l1: 'GOLD',  l2: 'BALL',   c1: '#ffe55c', c2: '#c7960a', ink: '#2a1e00' },   // 第19弾: 赤ボール廃止→金ボール（key は互換のためそのまま）
     { key: 'p150',  l1: '+150',  l2: '',       c1: '#6fc0ff', c2: '#1668b3', ink: '#031a2c' },
     { key: 'fever', l1: 'FEVER', l2: '',       c1: '#ffb14a', c2: '#d05200', ink: '#2a0e00' },
     { key: 'p100b', l1: '+100',  l2: '',       c1: '#4ecb7e', c2: '#1c8442', ink: '#06210f' },
@@ -4331,7 +4331,7 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
     p300:  ['300WIN', ''],
     fever: ['FEVER', '100WIN'],
     gold:  ['GOLD BALL', '50WIN'],
-    red:   ['RED BALL', '50WIN'],
+    red:   ['GOLD BALL', '50WIN'],   // 第19弾: 赤ボール→金ボール
     jp:    ['JP CHANCE', 'JACKPOT / 500WIN'],
     redjpc:  ['RED JPC', ''],
     bluejpc: ['BLUE JPC', ''],
@@ -5028,7 +5028,7 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
     if (k === 'p100' || k === 'p100b') { E.enqueueFieldPayout(state, 100); return 'SATELLITE 100WIN'; }
     if (k === 'fever') { E.enqueueFieldPayout(state, 100); E.enterFever(state); showCutin('fever'); return 'SATELLITE FEVER'; }
     if (k === 'gold') { E.enqueueFieldPayout(state, 50); E.spawnFieldBall(state, 'gold'); return 'SATELLITE GOLD BALL'; }
-    if (k === 'red') { E.enqueueFieldPayout(state, 50); E.spawnFieldBall(state, 'red'); return 'SATELLITE RED BALL'; }
+    if (k === 'red') { E.enqueueFieldPayout(state, 50); E.spawnFieldBall(state, 'gold'); return 'SATELLITE GOLD BALL'; }   // 第19弾: 金ボールのみ
     return '';
   }
 
@@ -6116,7 +6116,7 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
   };
 
   // 第7弾: 2段クルーン 上段（3穴）— 奥中央 NEXT（下段へ）／手前左 +150（赤）／手前右 +150（青）
-  //   下段は既存の CRUHN_MODES['5']（5穴: 7JP / +500 / +300 / RED BALL / FEVER）を本物の物理で再抽選
+  //   下段は既存の CRUHN_MODES['5']（5穴: 7JP / +500 / +300 / GOLD BALL / FEVER）を本物の物理で再抽選
   var CRUHN_STAGE1 = {
     label: '2段クルーン 上段（3穴）',
     // 第7弾修正: 穴同士が物理的にも視覚的にも重ならない間隔へ（3穴: 隣接中心 2*0.40*sin60°=0.693 > 2*R_PIT=0.50）
@@ -6151,7 +6151,7 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
         { key: 'jp',    l1: 'JACKPOT', l2: '',     ang: -90, col: '#ffd84a', dark: '#7a4a00' },
         { key: 'p500',  l1: '500WIN',  l2: '',     ang: -18, col: '#ffa24a', dark: '#7a3a08' },
         { key: 'p300',  l1: '300WIN',  l2: '',     ang: 54,  col: '#ff7d6b', dark: '#7a1410' },
-        { key: 'red',   l1: 'RED BALL', l2: '',    ang: 126, col: '#ff5d55', dark: '#7a0e0c' },
+        { key: 'red',   l1: 'GOLD BALL', l2: '',   ang: 126, col: '#ffd84a', dark: '#7a4a00' },   // 第19弾: 赤ボール廃止→金ボール
         { key: 'fever', l1: 'FEVER',   l2: '',     ang: 198, col: '#ffc04a', dark: '#7a4a00' }
       ]
     }
@@ -6161,7 +6161,7 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
     jp:    ['JACKPOT', ''],
     p500:  ['500WIN', ''],
     p300:  ['300WIN', ''],
-    red:   ['RED BALL', '50WIN'],
+    red:   ['GOLD BALL', '50WIN'],   // 第19弾: 赤ボール→金ボール
     fever: ['FEVER', '100WIN'],
     p150:  ['150WIN', ''],
     next:  ['NEXT', '']
@@ -7284,7 +7284,7 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
     if (k === 'p500') { E.enqueueFieldPayout(state, 500); return 'CRUHN 500WIN'; }
     if (k === 'p300') { E.enqueueFieldPayout(state, 300); return 'CRUHN 300WIN'; }
     if (k === 'p150') { E.enqueueFieldPayout(state, 150); return 'CRUHN 150WIN'; }   // 第7弾: 2段クルーン上段の +150 確定
-    if (k === 'red') { E.enqueueFieldPayout(state, 50); E.spawnFieldBall(state, 'red'); return 'CRUHN RED BALL'; }
+    if (k === 'red') { E.enqueueFieldPayout(state, 50); E.spawnFieldBall(state, 'gold'); return 'CRUHN GOLD BALL'; }   // 第19弾: 金ボールのみ
     if (k === 'fever') { E.enqueueFieldPayout(state, 100); E.enterFever(state); showCutin('fever'); return 'CRUHN FEVER'; }
     return '';
   }

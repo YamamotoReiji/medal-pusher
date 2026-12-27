@@ -615,83 +615,86 @@
     return e > CFG.OUT_START_Y ? e : CFG.OUT_START_Y;
   }
 
-  // 最初からフィールドにメダルが積まれている状態をつくる（縦長1段テーブル全体に 190〜230枚）
-  //   1層目（六角配置）＋2層目（ランダムに重ねる）＋3層目（小さな山）
-  //   ※ 初期配置のメダル同士の重なりは RIDE_OVER 未満に抑える（置いた瞬間に「乗り上げ」判定が
-  //      走って勝手に積み上がったり玉が滑り落ちたりしないように。放置で静止を保つ）
+  // 最初からフィールドにメダルが積まれている状態をつくる（第19弾: 初期メダル増量）
+  //   1層目（z=0）… 六角配置で床一面に敷き詰める（従来どおり）
+  //   2層目（z=1）… 1層目の三角の隙間（Uサイト）に敷き詰める
+  //   3層目（z=2）… もう一方の三角の隙間（Dサイト）に敷き詰める
+  //   3つの層は層違いの最小中心距離（minDiff ≒ 0.0655）より広く離れる（約 0.073）ので、
+  //   置いた瞬間に押し合わず、従来のランダム積みより静かに積もった状態になる。
+  //   最前列のホロウ（z1 は y≈2.019、z2 は y≈2.056）まで置き、手前エッジのキワまで積もらせる
+  //   （傾き始めライン 2.096 = edgeDropY - EDGE_TIP_GAP より奥なので、放置では落ちない）。
   function seedField(st) {
     var R = CFG.R;
-    var minD = 2 * R - CFG.SLOP;         // 同層どうしの中心距離（SLOP ぶん重なる）
     var seedStep = 2 * R - Math.min(CFG.SLOP, CFG.RIDE_OVER * 0.5); // 初期配置用：重なり < RIDE_OVER
     var rowStep = seedStep * 0.8660254;  // 六角配置の行間
     var xMax = CFG.SIDE_X - R - 0.022;   // 横穴に入らない余白（ボールガイドの内側）
     var jitter = 0.004;
-    var row = 0, y, x, off, i, p;
+    var row = 0, y, x, off, i;
 
-    // ---- 1層目 ----
+    // ---- 1層目（z=0）----
     //   プッシャーが最も進んだとき（EDGE_BASE + PUSH_AMP）にも収まる行数だけ置く
     var yMin = pushMaxY() + R + 0.001;
     // 最前列は床の層(z=0)の停止ライン（edgeDropY - FLOOR_EDGE_GAP）すぐ手前まで。
-    //   行数は従来どおり（行間 <= rowStep）で、最後の行がちょうど yMax に来るよう行間を均等に詰める。
     var yMax = edgeDropY() - CFG.FLOOR_EDGE_GAP - 0.003;
     var spanY = yMax - yMin;
     var nRows = Math.max(1, Math.floor(spanY / rowStep + 1e-6) + 1);
     var stepY = nRows > 1 ? spanY / (nRows - 1) : rowStep;
-    var base = [];
+    var grid = [];   // 行ごとの z=0 メダル位置（2層目・3層目の隙間＝三角形の重心を求めるのに使う）
     for (row = 0; row < nRows; row++) {
       y = yMin + row * stepY;
       off = (row % 2) * seedStep * 0.5;
-      for (x = -xMax + off; x <= xMax + 1e-6; x += seedStep) base.push({ x: x, y: y });
-    }
-    for (i = 0; i < base.length; i++) {
-      p = base[i];
-      st.coins.push(makeCoin(st, {
-        x: clamp(p.x + (st.rng() * 2 - 1) * jitter, -xMax, xMax),
-        y: clamp(p.y + (st.rng() * 2 - 1) * jitter, yMin, yMax),
-        h: 0, z: 0
-      }));
-    }
-
-    // ---- 2層目（z=1）: 1層目の上にランダムに重ねる ----
-    var z1n = 56, placed = 0, guard = 0;
-    var z1 = [], sep = seedStep;
-    var zyMax = edgeDropY() - CFG.LEDGE_LEN - CFG.LEDGE_TIP_BACK - 0.085;   // エッジ帯（うろこ帯）の手前までは置かない
-    while (placed < z1n && guard++ < 6000) {
-      var px = (st.rng() * 2 - 1) * xMax;
-      var py = yMin + st.rng() * (zyMax - yMin);
-      var ok = true;
-      for (var j = 0; j < z1.length; j++) {
-        var ddx = z1[j].x - px, ddy = z1[j].y - py;
-        if (ddx * ddx + ddy * ddy < sep * sep) { ok = false; break; }
+      var rowArr = [];
+      for (x = -xMax + off; x <= xMax + 1e-6; x += seedStep) {
+        var q0 = { x: clamp(x + (st.rng() * 2 - 1) * jitter, -xMax, xMax),
+                   y: clamp(y + (st.rng() * 2 - 1) * jitter, yMin, yMax) };
+        rowArr.push(q0);
+        st.coins.push(makeCoin(st, { x: q0.x, y: q0.y, h: 0, z: 0 }));
       }
-      if (!ok) continue;
-      z1.push({ x: px, y: py });
-      st.coins.push(makeCoin(st, { x: px, y: py, h: CFG.STACK_H, z: 1 }));
-      placed++;
+      grid.push(rowArr);
     }
 
-    // ---- 3層目（z=2）: 2層目の上に小さな山 ----
-    var z2n = 14; placed = 0; guard = 0;
-    while (placed < z2n && guard++ < 4000 && z1.length) {
-      var b0 = z1[Math.floor(st.rng() * z1.length)];
-      var ang = st.rng() * Math.PI * 2, rr = st.rng() * R * 0.9;
-      var qx = b0.x + Math.cos(ang) * rr, qy = b0.y + Math.sin(ang) * rr;
-      if (Math.abs(qx) > xMax || qy < yMin || qy > zyMax) continue;
-      st.coins.push(makeCoin(st, { x: qx, y: qy, h: CFG.STACK_H * 2, z: 2 }));
-      placed++;
+    // ---- 2層目（z=1 = Uサイト）・3層目（z=2 = Dサイト）----
+    //   隣り合う2行（A=奥の行 / B=手前の行）の作る三角形の重心に置く。
+    //   重心は3頂点から約 0.073 離れていて、層違いの最小距離（0.0655）より広い。
+    var zJit = 0.002;
+    var zyMax = edgeDropY() - CFG.EDGE_TIP_GAP - 0.02;   // 傾き始めライン（2.096）より 0.02 奥まで＝手前エッジ直前のホロウまで
+    var centroid3 = function (a, b, c) {
+      return { x: (a.x + b.x + c.x) / 3 + (st.rng() * 2 - 1) * zJit,
+               y: (a.y + b.y + c.y) / 3 + (st.rng() * 2 - 1) * zJit };
+    };
+    for (row = 0; row < nRows - 1; row++) {
+      var A = grid[row], B = grid[row + 1];
+      var na = A.length, nb = B.length;
+      var even = (row % 2) === 0;   // 偶数行は offset 0、奇数行は offset seedStep/2
+      // 2層目: 頂点が手前の行 B 側にある三角形（Uサイト）
+      for (i = 0; i + 1 < na; i++) {
+        var apexU = even ? (i < nb ? B[i] : null) : (i + 1 < nb ? B[i + 1] : null);
+        if (!apexU) continue;
+        var q1 = centroid3(A[i], A[i + 1], apexU);
+        if (Math.abs(q1.x) <= xMax && q1.y >= yMin && q1.y <= zyMax) {
+          st.coins.push(makeCoin(st, { x: q1.x, y: q1.y, h: CFG.STACK_H, z: 1 }));
+        }
+      }
+      // 3層目: 頂点が奥の行 A 側にある三角形（Dサイト）
+      for (i = 0; i + 1 < nb; i++) {
+        var apexD = even ? (i + 1 < na ? A[i + 1] : null) : (i < na ? A[i] : null);
+        if (!apexD) continue;
+        var q2 = centroid3(B[i], B[i + 1], apexD);
+        if (Math.abs(q2.x) <= xMax && q2.y >= yMin && q2.y <= zyMax) {
+          st.coins.push(makeCoin(st, { x: q2.x, y: q2.y, h: CFG.STACK_H * 2, z: 2 }));
+        }
+      }
     }
 
-    // ---- 初期ボーナスボール：青・赤・金を1球ずつ、中央の縦並びに手前から青→赤→金の順で置く ----
-    //   盤面中央寄りの見やすい位置に置き、周囲のメダルは取り除いて重なりを防ぐ。
-    //   手前エッジ（WIN）から遠く、ボールガイドの内側に収まる位置に限る。
-    //   初期化（createState → seedField）でも同じ順序で並ぶ。
+    // ---- 初期ボーナスボール：第19弾から3球とも金ボール（旧・青/赤も金へ） ----
+    //   盤面中央寄りの見やすい位置に縦並び（手前から y=1.56, 1.26, 0.96）。
+    //   周囲のメダルは取り除いて重なりを防ぐ。
     var seedBalls = [
-      { x: 0.00, y: 1.56, red: false, gold: false },   // 青（+50枚）：旧・赤の位置（中央手前寄り）
-      { x: 0.00, y: 1.26, red: true, gold: false },    // 赤（+200枚）：青の後ろ（中央中段）
-      { x: 0.00, y: 0.96, red: false, gold: true }     // 金（+500枚）：赤のさらに後ろ（中央奥）
+      { x: 0.00, y: 1.56, red: false, gold: true },   // 金（旧・青の位置）
+      { x: 0.00, y: 1.26, red: false, gold: true },   // 金（旧・赤の位置）
+      { x: 0.00, y: 0.96, red: false, gold: true }    // 金（旧・金の位置）
     ];
     // ボール周りのメダルは、ボール×メダルの物理最小距離（BALL_MEDAL_R + R - SLOP）と同じ重なり加減でピタッと寄せる
-    //   （旧: BALL_R + R + 0.03 で広い青い空白ができていた）
     var ballClear = CFG.BALL_MEDAL_R + R - CFG.SLOP + 0.004;
     for (var bi = 0; bi < seedBalls.length; bi++) {
       var sb = seedBalls[bi];
@@ -706,7 +709,7 @@
     }
 
     // ---- ボール手前の隙間埋め ----
-    //   六角グリッドの穴でボールの手前側に残る青い空白を、物理最小距離（BALL_MEDAL_R + R - SLOP）きわの
+    //   六角グリッドの穴でボールの手前側に残る空白を、物理最小距離（BALL_MEDAL_R + R - SLOP）きわの
     //   メダル1枚ずつで埋める（1球につき最大1枚。既存メダルと重なる位置には置かない。乱数は使わない）。
     var collarR = CFG.BALL_MEDAL_R + R - CFG.SLOP + 0.0015;
     var layerLimD = (2 * R - CFG.SLOP) * CFG.LAYER_MIN_K + 0.012;
@@ -938,10 +941,11 @@
 
   // forceColor（'blue' | 'red' | 'gold'）を渡すと、その色のボールを出す（サテライト抽選の GOLD/RED BALL 枠用）
   //   第12弾: 金ボールは右上のサイドレールを転がり落ちて盤面の右奥へ着地（spawnGoldBallRail）。
-  //   青・赤は従来どおり盤面奥にポンと出現（GOLD_BALL_ONLY=true の既定では常に金＝レール）。
+  //   青・赤は従来どおり盤面奥にポンと出現（第19弾: GOLD_BALL_ONLY=true の既定では forceColor に関係なく常に金＝レール。赤・青は出ない）。
   function spawnFieldBall(st, forceColor) {
     var BR = CFG.BALL_R;
-    var color = (forceColor === 'blue' || forceColor === 'red' || forceColor === 'gold') ? forceColor : pickBallColor(st);
+    // 第19弾: GOLD_BALL_ONLY=true のときは forceColor に関係なく必ず金ボール（赤・青は出さない）
+    var color = CFG.GOLD_BALL_ONLY ? 'gold' : ((forceColor === 'blue' || forceColor === 'red' || forceColor === 'gold') ? forceColor : pickBallColor(st));
     if (color === 'gold') return spawnGoldBallRail(st);
     var xLim = Math.min(CFG.BALL_SPAWN_X, CFG.BALL_GUIDE_X - BR - 0.03);
     var x = (st.rng() * 2 - 1) * xLim;
