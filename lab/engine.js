@@ -156,10 +156,15 @@
     // 第12弾: 超フィーバー突入後の継続ループ（95%で継続・5%で終了。777は必ず継続）
     MF_SUPER_CONT_RATE: 0.95,
     // 第12弾: スロット変動時間のメリハリ（ハズレ約0.8秒／リーチ以上は約2.8秒に統一）
+    // 第17弾: リーチ以上は 1.6 秒、奇数ゾロ目（111/333/555）・777 は 2.0 秒（SPIN_REACH_HOT）。
+    //   ボール揃い（spinBall）はハズレと同じ短い変動（0.8秒／保留3個以上は0.6秒）。
+    //   変動が SPIN_HINT_T（1.0秒）に達した瞬間に予告イベント spinHintOdd / spinHintSeven を1回だけ出す。
     SPIN_NORMAL: 0.8,
     SPIN_NORMAL_SHORT: 0.6,      // 保留3個以上はさらに少し短縮
     SPIN_HOLD_SHORT: 3,
-    SPIN_REACH: 2.8,
+    SPIN_REACH: 1.6,
+    SPIN_REACH_HOT: 2.0,
+    SPIN_HINT_T: 1.0,
     MF_JITAN_HOLD: 7,            // 時短: 保留がこの数以上なら高速回転
     DROP_X_MAX: 0.52,   // 投入の狙い X の上限（横穴の内側まで）
     // 2026-12-23: 「プレーヤーのメダルインの位置はもっと奥に」→ 物理的に許される最奥（pushMaxY+R+0.004 のすぐ手前）へ。
@@ -290,6 +295,7 @@
     BALL_SPAWN_X: 0.52,     // 出現する左右の振れ幅
     BALL_DROP_H: 0.46,      // 落とし始める高さ
     BALL_STOCK_MAX: 10,     // 盤面に同時に出るボールの上限（最大10球）
+    BALL_SLOT_MAX: 6,       // 第17弾: スロットから出すボールの上限（フィールド上のボール＋レール待機球を含めて6球）
     BALL_RECOVERY_MAX: 1,   // 回収挙動（P/O > 110%）中の盤面ボール上限（1球）
     BALL_PAY_BLUE: 50,      // 青ボールを WIN へ落としたときの払い出し枚数
     BALL_PAY_RED: 200,      // 赤ボールを WIN へ落としたときの払い出し枚数
@@ -395,7 +401,7 @@
   // ------------------------------------------------------------
   // 成立役の重み [数字1, 数字2, 数字3, 数字4, 数字5, 数字6, 役7(777), ボール, 予備]
   //   index 8 は未使用（重みは全モード 0）。
-  //   ボール役(index 7)は全モードで重みを持ち、盤面が上限（通常 BALL_STOCK_MAX=10 球／回収挙動中は BALL_RECOVERY_MAX=1 球）のときは抽選しない。
+  //   ボール役(index 7)は全モードで重みを持ち、盤面が上限（第17弾: スロットからは BALL_SLOT_MAX=6 球＝フィールド＋レール待機球／回収挙動中は BALL_RECOVERY_MAX=1 球）のときは抽選しない。
   //   数字役は 1〜6 すべてゾロ目（3つ揃い）。奇数番号(1,3,5 → index 0,2,4)で確変突入・継続、
   //   偶数番号(2,4,6 → index 1,3,5)で確変終了。Low は確変に入らないよう偶数番号だけに割り当てる。
   //   超フィーバー中は superFever の重みを使う（奇数計80 / 偶数計20、ボール20・777は1）。
@@ -481,6 +487,8 @@
       spinning: false,
       spinT: 0,
       spinDur: 0.40,
+      spinHintKind: null,  // 第17弾: 予告エフェクト種別（'odd' | 'seven' | null）
+      spinHintFired: false,
       gapT: 0,
       pending: null,       // 第12弾: 変動開始時に決めた出目（spinT >= spinDur で revealSpin が確定表示）
       goldRailSeq: 0,      // 第12弾: 金ボール払い出しレールの通し番号
@@ -965,6 +973,17 @@
     return n;
   }
 
+  // 第17弾: スロットからのボール上限（6球）用の在庫数 = フィールド上のボール（live）＋レール待機・落下中のボール（state 'rail'）
+  //   ※STC 2段目の BALL×5 などサテライト由来のボールは直接 spawnFieldBall で出す（この上限では止めない）
+  function ballStockCount(st) {
+    var n = 0;
+    for (var i = 0; i < st.coins.length; i++) {
+      var c = st.coins[i];
+      if (c.ball && !c.dead && (c.state === 'live' || c.state === 'rail')) n++;
+    }
+    return n;
+  }
+
   // フィールドのボールが手前落ち口（WIN）へ落ちたとき：コインタワーに積む
   //   ここでは held / totalWin / mfOut を加算しない（二重計上防止。加算は collapseTower の1回だけ）。
   //   タワーが手前エッジ（TOWER_FALL_Y）まで押されて崩れた瞬間に
@@ -1140,10 +1159,10 @@
     return mfDiffNow(st) >= CFG.MF_DEEP_RECOVERY_DIFF;
   }
 
-  // 盤面に出してよいボールの上限（通常は最大10球、回収挙動中は1球、ド回収中は0球）
+  // 盤面に出してよいボールの上限（通常は最大10球・第17弾: スロットからは6球まで、回収挙動中は1球、ド回収中は0球）
   function mfBallCap(st) {
     if (mfIsDeepRecovery(st)) return 0;
-    return mfIsRecovery(st) ? CFG.BALL_RECOVERY_MAX : CFG.BALL_STOCK_MAX;
+    return mfIsRecovery(st) ? CFG.BALL_RECOVERY_MAX : Math.min(CFG.BALL_STOCK_MAX, CFG.BALL_SLOT_MAX);
   }
 
   // ボール維持数 N: 盤面（フィールド上）のボール数が N 未満ならボール役（強制供給）
@@ -1153,26 +1172,30 @@
     if (mfIsDeepRecovery(st)) return 0;
     // 回収挙動中（P/O > 110%）は1球まで（既にあるボールは消さず、追加だけ止める）
     if (mfIsRecovery(st)) return CFG.BALL_RECOVERY_MAX;
-    // 盤面に保つボール数の目標（最大10球）
-    if (st.mfMode === 0) return 3;     // Low（出し過ぎ）: 控えめ（旧2）
-    if (st.mfMode === 3) return 7;     // 確変（旧5）
-    var d = st.mfDiff;
-    if (d <= -5000) return 10;         // 最も深い回収帯: 最大10球
-    if (d <= -3000) return 9;          // 深い回収帯（旧8）
-    if (d <= -1000) return 8;          // 回収帯（旧6）
-    if (d <= -500) return 6;           // 回収帯（High）（旧4）
-    return 5;                          // Normal / 0付近（旧3）
+    // 盤面に保つボール数の目標（最大10球・第17弾: スロットからは6球上限まで）
+    var keep;
+    if (st.mfMode === 0) keep = 3;     // Low（出し過ぎ）: 控えめ（旧2）
+    else if (st.mfMode === 3) keep = 7; // 確変（旧5）
+    else {
+      var d = st.mfDiff;
+      if (d <= -5000) keep = 10;       // 最も深い回収帯: 最大10球
+      else if (d <= -3000) keep = 9;   // 深い回収帯（旧8）
+      else if (d <= -1000) keep = 8;   // 回収帯（旧6）
+      else if (d <= -500) keep = 6;    // 回収帯（High）（旧4）
+      else keep = 5;                   // Normal / 0付近（旧3）
+    }
+    return Math.min(keep, CFG.BALL_SLOT_MAX);   // 第17弾: スロットからのボールは6球上限
   }
 
   // ボール強制供給（実質の調整弁）
   //   盤面ボール数 = フィールド上にいるボールの数
-  //   ※上限（通常 BALL_STOCK_MAX=10球／回収挙動中は BALL_RECOVERY_MAX=1球）に達しているときは、
+  //   ※上限（第17弾: スロットからは BALL_SLOT_MAX=6球。フィールド上のボール＋レール待機球で数える／回収挙動中は BALL_RECOVERY_MAX=1球）に達しているときは、
   //     keepN が 10 でも超過しない（回収挙動中は1球以上あれば新規追加しない）
   function mfForceBall(st) {
     // ド回収中（差枚 +500枚以上）は盤面0球の強制供給も9連続ハズレ天井もすべて止める
     //   （既にある盤面のボールは消さない）
     if (mfIsDeepRecovery(st)) return false;
-    var total = fieldBallCount(st);
+    var total = ballStockCount(st);
     var cap = mfBallCap(st);
     if (total >= cap) return false;                  // 上限に達したら追加しない
     if (total <= 0) return true;                     // 盤面ボール0個 → 無条件でボール役
@@ -1241,6 +1264,12 @@
     st.resultAge += dt;
     if (st.spinning) {
       st.spinT += dt;
+      // 第17弾: 変動1.0秒の時点で1回だけ予告イベント（奇数ゾロ目=spinHintOdd／777=spinHintSeven）
+      if (!st.spinHintFired && st.spinT >= CFG.SPIN_HINT_T) {
+        st.spinHintFired = true;
+        if (st.spinHintKind === 'odd') st.events.push('spinHintOdd');
+        else if (st.spinHintKind === 'seven') st.events.push('spinHintSeven');
+      }
       if (st.spinT >= st.spinDur) {
         st.spinning = false;
         st.spinT = 0;
@@ -1284,8 +1313,8 @@
       role = -1;
       st.deepRecSpins = (st.deepRecSpins || 0) + 1;
       if (st.deepRecSpins >= CFG.MF_DEEP_RECOVERY_BALL_SPINS) {
-        st.deepRecSpins = 0;
-        deepRecBall = true;
+        // 第17弾: スロット由来のボールは6球上限。満杯なら回数は持ち越し（次に空いた回転で1球）
+        if (ballStockCount(st) < CFG.BALL_SLOT_MAX) { st.deepRecSpins = 0; deepRecBall = true; }
       }
     } else {
       st.deepRecSpins = 0;                          // ド回収を抜けたらリセットして通常挙動へ復帰
@@ -1297,7 +1326,7 @@
         var hitP = Math.min(1, mfPoBoost(diff) / denom);
         if (st.rng() < hitP) {
           var w = st.superFever > 0 ? MF.ROLE_W.superFever : mfRoleWeights(slot, diff);
-          if (fieldBallCount(st) >= mfBallCap(st)) { w = w.slice(); w[7] = 0; }  // 上限（通常10球／回収挙動中は1球）に達したらボール役は引かない
+          if (ballStockCount(st) >= mfBallCap(st)) { w = w.slice(); w[7] = 0; }  // 上限（第17弾: スロットからは6球／回収挙動中は1球）に達したらボール役は引かない
           role = mfPickWeighted(st, w);
         }
       }
@@ -1400,11 +1429,20 @@
     // 6) ハズレ停止時だけ slotState を mode に同期（当たり時は同期しない）
     if (role < 0) st.mfSlot = st.mfMode;
 
-    // 第12弾: 変動時間 — リーチ以上（通常リーチ／1〜6ゾロ目当たり／777・ボール当たり）は約2.8秒に統一。
+    // 第12弾: 変動時間 — リーチ以上（通常リーチ／1〜6ゾロ目当たり／777当たり）は約2.8秒に統一。
     //   ハズレ（通常）は約0.8秒、保留3個以上はさらに少し短縮（0.6秒）。
+    // 第17弾: 通常リーチ・偶数ゾロ目（222/444/666）は 1.6秒（SPIN_REACH）、
+    //   奇数ゾロ目（111/333/555）・777 は 2.0秒（SPIN_REACH_HOT）。ボール揃い（spinBall）はハズレと同じ短い変動（0.8秒／保留3個以上は0.6秒）。
+    var isSeven = (type === 'seven');
+    var isOddTriple = (type === 'triple' && (faces[0] === 1 || faces[0] === 3 || faces[0] === 5));
     var reachUp = !(type === 'none' && reach === 'normal');
-    st.spinDur = reachUp ? CFG.SPIN_REACH
-      : ((st.hold >= CFG.SPIN_HOLD_SHORT) ? CFG.SPIN_NORMAL_SHORT : CFG.SPIN_NORMAL);
+    var fastBall = (type === 'ball');
+    if (isSeven || isOddTriple) st.spinDur = CFG.SPIN_REACH_HOT;
+    else if (reachUp && !fastBall) st.spinDur = CFG.SPIN_REACH;
+    else st.spinDur = (st.hold >= CFG.SPIN_HOLD_SHORT) ? CFG.SPIN_NORMAL_SHORT : CFG.SPIN_NORMAL;
+    // 第17弾: 変動1.0秒の予告エフェクト用（1回だけ発火）
+    st.spinHintKind = isSeven ? 'seven' : (isOddTriple ? 'odd' : null);
+    st.spinHintFired = false;
     var ev = 'spinNone';
     if (type === 'seven') ev = 'spinSeven';
     else if (type === 'triple') ev = 'spinTriple';
@@ -2424,6 +2462,7 @@
     pickBallRed: pickBallRed,
     BALL_FACES: BALL_FACES,
     fieldBallCount: fieldBallCount,
+    ballStockCount: ballStockCount,
     towerRows: towerRows,
     towerRadOf: towerRadOf,
     spawnGoalTower: spawnGoalTower,

@@ -786,6 +786,56 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
 .knobBlock .menuVal { font-size: calc(17px * var(--fs)); }
 .knobBlock input[type="range"].menuRange { height: 38px; }
 
+/* ---- 第17弾: 設定メニュー整理（プレイヤー設定＋5秒長押しの開発者メニュー）・変動1秒の予告エフェクト ---- */
+#menuBtn { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
+.devBadge {
+  display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px;
+  border: 1px solid #7be0ff; background: rgba(40, 140, 190, 0.28); color: #bfeeff;
+  font-family: "Barlow Condensed", "Pretendard", sans-serif; font-weight: 700;
+  font-size: calc(11px * var(--fs)); letter-spacing: 0.12em; line-height: 1.5;
+}
+.devBadge[hidden] { display: none; }
+.devSection[hidden] { display: none; }
+.devHead { border-left-color: #7be0ff; background: rgba(60, 160, 210, 0.12); color: #bfeeff; }
+.devTestGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.devTestGrid button { width: 100%; min-height: 44px; font-size: calc(12.5px * var(--fs)); line-height: 1.15; padding: 2px 4px; }
+.menuToast {
+  position: fixed; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+  z-index: 90; max-width: calc(100vw - 32px); padding: 7px 16px; border-radius: 999px;
+  border: 1px solid #fff0b0; background: rgba(30, 10, 14, 0.94); color: #fff2bf;
+  font-family: "Barlow Condensed", "Pretendard", sans-serif; font-weight: 700;
+  font-size: calc(14px * var(--fs)); letter-spacing: 0.04em; line-height: 1.3;
+  pointer-events: none; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+}
+.menuToast[hidden] { display: none; }
+/* 変動1.0秒の予告: 奇数ゾロ目（1/3/5）はリール枠が赤くフラッシュ＆脈動、777は金〜虹＋画面端フラッシュ */
+.reels.hintOdd .reel { animation: reelHintOdd 0.9s ease-in-out; }
+@keyframes reelHintOdd {
+  0% { border-color: var(--gold-2); box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.9), 0 0 8px rgba(255, 180, 50, 0.18); transform: scaleY(1.06); }
+  18% { border-color: #ff5a4a; box-shadow: 0 0 0 2px rgba(255, 90, 74, 0.95), 0 0 20px rgba(255, 70, 50, 0.85), inset 0 0 14px rgba(255, 90, 74, 0.75); background: #3a0d0a; transform: scaleY(1.06) scale(1.08); }
+  45% { border-color: #ff8a70; box-shadow: 0 0 0 1px rgba(255, 120, 90, 0.7), 0 0 10px rgba(255, 70, 50, 0.55), inset 0 0 10px rgba(255, 90, 74, 0.5); transform: scaleY(1.06); }
+  70% { border-color: #ff5a4a; box-shadow: 0 0 0 2px rgba(255, 90, 74, 0.9), 0 0 20px rgba(255, 70, 50, 0.8), inset 0 0 14px rgba(255, 90, 74, 0.7); transform: scaleY(1.06) scale(1.08); }
+  100% { border-color: var(--gold-2); box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.9), 0 0 8px rgba(255, 180, 50, 0.18); transform: scaleY(1.06); }
+}
+.reels.hintSeven .reel { animation: reelHintSeven 1.0s ease-in-out; }
+@keyframes reelHintSeven {
+  0% { border-color: var(--gold-2); box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.9), 0 0 8px rgba(255, 180, 50, 0.18); transform: scaleY(1.06); }
+  15% { border-color: #ffe27a; box-shadow: 0 0 0 2px rgba(255, 226, 122, 0.95), 0 0 20px rgba(255, 200, 50, 0.9), inset 0 0 16px rgba(255, 226, 122, 0.8); background: #4a2a08; transform: scaleY(1.06) scale(1.09); }
+  40% { border-color: #ff9a5c; box-shadow: 0 0 0 2px rgba(255, 154, 92, 0.95), 0 0 20px rgba(255, 120, 180, 0.85), inset 0 0 16px rgba(255, 170, 120, 0.75); transform: scaleY(1.06) scale(1.04); }
+  65% { border-color: #9fe0ff; box-shadow: 0 0 0 2px rgba(159, 224, 255, 0.95), 0 0 20px rgba(120, 200, 255, 0.85), inset 0 0 16px rgba(160, 225, 255, 0.75); transform: scaleY(1.06) scale(1.09); }
+  85% { border-color: #ffe27a; box-shadow: 0 0 0 2px rgba(255, 226, 122, 0.95), 0 0 20px rgba(255, 200, 50, 0.9), inset 0 0 16px rgba(255, 226, 122, 0.8); background: #4a2a08; transform: scaleY(1.06) scale(1.04); }
+  100% { border-color: var(--gold-2); box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.9), 0 0 8px rgba(255, 180, 50, 0.18); transform: scaleY(1.06); }
+}
+.hintEdge { position: fixed; inset: 0; z-index: 55; pointer-events: none; opacity: 0; }
+.hintEdge.seven { animation: edgeHintSeven 1.0s ease-out; }
+@keyframes edgeHintSeven {
+  0% { opacity: 0; box-shadow: inset 0 0 0 0 rgba(255, 220, 90, 0); }
+  20% { opacity: 1; box-shadow: inset 0 0 26px 6px rgba(255, 220, 90, 0.9), inset 0 0 70px 12px rgba(255, 120, 200, 0.45); }
+  50% { opacity: 1; box-shadow: inset 0 0 22px 5px rgba(120, 220, 255, 0.8), inset 0 0 64px 10px rgba(255, 235, 120, 0.5); }
+  75% { opacity: 1; box-shadow: inset 0 0 24px 6px rgba(255, 140, 220, 0.8), inset 0 0 66px 12px rgba(120, 255, 200, 0.45); }
+  100% { opacity: 0; box-shadow: inset 0 0 0 0 rgba(255, 255, 255, 0); }
+}
+
 /* ---- 第10弾: 3色JPC 抽選オーバーレイ（satOverlay と同じ演出・OKボタンなし） ---- */
 .jpcOverlay {
   position: fixed; inset: 0; z-index: 72;
@@ -927,6 +977,9 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
   .sugoCell.goalhop, .stcLamp.on, .stcLamp.pop { animation: none; }
   .bingoCell.reach, .bingoCell.pop, .bingoToast.show { animation: none; }
   .bingoCell.reach { box-shadow: 0 0 0 1px #fff0b0, 0 0 6px rgba(255, 220, 120, 0.8); }
+  .reels.hintOdd .reel, .reels.hintSeven .reel, .hintEdge.seven { animation: none !important; }
+  .reels.hintOdd .reel { border-color: #ff5a4a; box-shadow: 0 0 0 1px #ff7a66, 0 0 10px rgba(255, 70, 50, 0.7); }
+  .reels.hintSeven .reel { border-color: #ffe27a; box-shadow: 0 0 0 1px #fff0b0, 0 0 12px rgba(255, 210, 80, 0.8); }
   .comboBadge.pop, .comboNote.pop, .cutin.show { animation: none; }
   .cutin.show { transform: translate(0, -50%); opacity: 1; }
 }
@@ -967,7 +1020,7 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
       <span class="holdLbl" aria-hidden="true">ほりゅう</span>
       <div class="holds" id="holds" aria-label="ストック"></div>
     </div>
-    <div class="reels" aria-hidden="true">
+    <div class="reels" id="reels" aria-hidden="true">
       <div class="reel" id="reel0">7</div>
       <div class="reel" id="reel1">7</div>
       <div class="reel" id="reel2">7</div>
@@ -1050,6 +1103,7 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
   <div class="menuCard" role="dialog" aria-modal="true" aria-labelledby="menuTitle">
     <div class="menuHead">
       <span class="menuTitle" id="menuTitle">設定</span>
+      <span class="devBadge" id="devBadge" hidden>DEV</span>
       <button class="menuClose" id="menuClose" type="button" aria-label="設定を閉じる">×</button>
     </div>
 
@@ -1058,9 +1112,13 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
       <div class="statLine"><span>総獲得</span><b id="winVal">0</b></div>
     </div>
 
+    <!-- ===== 基本・プレイ（プレイヤー設定） ===== -->
     <div class="menuRow">
+      <div class="menuRoundHead">基本・プレイ</div>
+
+      <div class="menuSubHead">横穴シャッター（奥→手前）</div>
       <div class="menuRowHead">
-        <label for="shutterRange">横穴シャッター（奥→手前）</label>
+        <label for="shutterRange">閉じ具合</label>
         <span class="menuVal" id="shutterVal">0%（全開）</span>
       </div>
       <input class="menuRange" id="shutterRange" type="range" min="0" max="100" step="1" value="0" aria-label="横穴シャッター（0〜100%・1%刻み）">
@@ -1078,11 +1136,10 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
         <button type="button" data-shutter="75">75%</button>
         <button type="button" data-shutter="100">全閉</button>
       </div>
-    </div>
 
-    <div class="menuRow">
+      <div class="menuSubHead">オートドロップ速度</div>
       <div class="menuRowHead">
-        <label for="autoRateInput">オートドロップ速度</label>
+        <label for="autoRateInput">1秒あたりの枚数</label>
         <span class="menuVal" id="autoRateVal">50 枚/秒</span>
       </div>
       <div class="menuNumRow">
@@ -1090,11 +1147,20 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
         <span class="menuNumUnit">枚/秒（1〜100）</span>
       </div>
       <div class="menuHint">AUTOボタンのドロップ間隔 ＝ 1 ÷ 枚数（初期値 50枚/秒＝0.02秒間隔）</div>
-    </div>
 
-    <div class="menuRow">
+      <div class="menuSubHead">音（サウンド）</div>
       <div class="menuRowHead">
-        <label id="fontSizeLabel">文字サイズ</label>
+        <label id="soundMenuLabel">サウンド</label>
+        <span class="menuVal" id="menuSoundVal">OFF</span>
+      </div>
+      <div class="menuChips expChips" id="menuSoundChips" role="group" aria-labelledby="soundMenuLabel">
+        <button type="button" id="menuSoundOn" aria-pressed="false">ON</button>
+        <button type="button" id="menuSoundOff" class="on" aria-pressed="true">OFF（既定）</button>
+      </div>
+
+      <div class="menuSubHead">文字サイズ</div>
+      <div class="menuRowHead">
+        <label id="fontSizeLabel">大きさ</label>
         <span class="menuVal" id="fontSizeVal">標準</span>
       </div>
       <div class="menuChips fontChips" id="fontChips" role="group" aria-labelledby="fontSizeLabel">
@@ -1105,163 +1171,142 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
       <div class="menuHint">文字の大きさを「標準」「小」「極小」の3段階で選べます（タップで保存）。</div>
     </div>
 
-    <div class="menuRow">
+    <!-- ===== 表示・機能（プレイヤー設定） ===== -->
+    <div class="menuRow" id="lab10Group">
+      <div class="menuRoundHead">表示・機能</div>
+
       <div class="menuRowHead">
-        <label>実験スイッチ（第1弾〜第16弾）</label>
-        <!-- 旧見出し（既存検証 verify_lab4 / verify_lab5 / verify_lab7 / verify_lab8 / verify_lab9 の互換用に残置）: 実験スイッチ（第1弾〜第5弾） / 実験スイッチ（第1弾〜第4弾） / 実験スイッチ（第1弾〜第6弾） / 実験スイッチ（第1弾〜第7弾） / 実験スイッチ（第1弾〜第8弾） / 実験スイッチ（第1弾〜第9弾） -->
+        <label>サテライト抽選（3/3で自動発動）</label>
         <span class="menuVal" id="stepVal">STEP 0/3</span>
       </div>
+      <div class="menuChips expChips" id="satOnChips" role="group" aria-label="サテライト抽選 自動発動のON/OFF">
+        <button type="button" id="satOnBtn" class="on" aria-pressed="true">ON</button>
+        <button type="button" id="satOffBtn" aria-pressed="false">OFF</button>
+      </div>
+      <div class="menuSubHead">サテライト抽選の見た目（切り替えて比較できます）</div>
+      <div class="menuChips expChips" id="satViewChips" role="group" aria-label="サテライト抽選の見た目">
+        <button type="button" id="satViewA" aria-pressed="false">A ルーレット</button>
+        <button type="button" id="satViewB" aria-pressed="false">B シンプル</button>
+        <button type="button" id="satViewC" class="on" aria-pressed="true">C FT6 2段（既定）</button>
+      </div>
+      <div class="menuHint">金ボールが手前に落ちるたび STATION CHALLENGE のランプが1つ灯り（右サイドの●3つ）、3/3 でサテライト抽選が始まります。抽選は物理演算で決まります。C（既定）は1段目＝回転する3色クルーン（RED/BLUE/YELLOW）→2段目＝上に大玉1穴クルーン（斜め3D）・下に10分割ピザルーレット（真正面）。マスは JPC ／ 20WIN×4 ／ BALL×5 ／ 20WIN×4 で、20WIN→50WIN→JPC とそのマスが成長（色別保存）、JPC マスで3色JPCへ、BALL×5 は金ボール5球。結果は約1.3秒後に自動で盤面へ反映して閉じます（OKボタンなし・タップで即閉じ）。</div>
 
-      <div class="menuRoundHead">プリセット（一括切替）</div>
+      <div class="menuSubHead">JPクルーン形式（JP CHANCE の2段目抽選）</div>
+      <div class="menuChips expChips cruhnModeChips" id="cruhnModeChips" role="group" aria-label="JPクルーン形式">
+        <button type="button" id="cruhnMode3" class="on" aria-pressed="true">3穴クルーン（既定）</button>
+        <button type="button" id="cruhnMode5" aria-pressed="false">5穴クルーン</button>
+        <button type="button" id="cruhnMode2" aria-pressed="false">2段クルーン</button>
+        <button type="button" id="cruhnModeLegacy" aria-pressed="false">旧 50/50 くじ</button>
+      </div>
+      <div class="menuSubHead">クルーンの動き（1球／3球／揺らぎ／カオス）</div>
+      <div class="menuChips expChips cruhnModeChips" id="cruhnMotionChips" role="group" aria-label="クルーンの動き">
+        <button type="button" id="cruhnMotStd" class="on" aria-pressed="true">標準1球</button>
+        <button type="button" id="cruhnMotMulti" aria-pressed="false">3球マルチ</button>
+        <button type="button" id="cruhnMotWobble" aria-pressed="false">揺らぎ</button>
+        <button type="button" id="cruhnMotChaos" aria-pressed="false">カオス</button>
+      </div>
+      <div class="menuSubHead">クルーンの視点（切り替えて比較できます）</div>
+      <div class="menuChips expChips" id="cruhnViewChips" role="group" aria-label="クルーンの視点">
+        <button type="button" id="cruhnView3d" class="on" aria-pressed="true">斜め3D（既定）</button>
+        <button type="button" id="cruhnViewTop" aria-pressed="false">真上見下ろし</button>
+      </div>
+      <div class="menuHint">JP CHANCE に止まると、2段目は本物の物理クルーン（すり鉢ボウルを球が転がって穴へ落ちる）に。2段＝上段3穴（NEXTで下段へ／+150で確定）→下段5穴。動き：標準1球／3球マルチ（3球が弾性衝突して先着1球で確定）／揺らぎ（傾きうねり＋縁リップ強め）／カオス（3球＋揺らぎ）。</div>
+
+      <div class="menuSubHead">すごろくマップ（スロット揃いで進む）</div>
+      <div class="menuChips expChips" id="sugoOnChips" role="group" aria-label="すごろくマップのON/OFF">
+        <button type="button" id="sugoOnBtn" class="on" aria-pressed="true">ON（既定）</button>
+        <button type="button" id="sugoOffBtn" aria-pressed="false">OFF</button>
+      </div>
+      <div class="menuChips expChips" id="sugoViewChips" role="group" aria-label="すごろくマップの見た目">
+        <button type="button" id="sugoViewA" class="on" aria-pressed="true">A 縦サイド（既定）</button>
+        <button type="button" id="sugoViewB" aria-pressed="false">B 最小ピル</button>
+      </div>
+      <div class="menuHint">全11マス（0=START → 1〜9 → 10=GOAL）。スロットの3揃い（数字1〜6のゾロ目・777）で通常+1マス、フィーバー中は+2マス進み、通過・着地したマスのランプをスピンの色で塗ります（奇数 1・3・5＝赤／偶数 2・4・6＝青／777＝虹）。10=GOAL で10穴クルーン抽選（タワー枚数）→結果反映後は自動で 0=START へ戻ります。</div>
+
+      <div class="menuSubHead">ビンゴカード（スロットの数字でマスが開く）</div>
+      <div class="menuChips expChips" id="bingoOnChips" role="group" aria-label="ビンゴカードのON/OFF">
+        <button type="button" id="bingoOffBtn" class="on" aria-pressed="true">OFF（既定）</button>
+        <button type="button" id="bingoOnBtn" aria-pressed="false">ON</button>
+      </div>
+      <div class="menuChips expChips" id="bingoViewChips" role="group" aria-label="ビンゴカードの見た目">
+        <button type="button" id="bingoViewA" class="on" aria-pressed="true">A 小カード（既定）</button>
+        <button type="button" id="bingoViewB" aria-pressed="false">B 1行ピル</button>
+      </div>
+      <div class="menuHint">既定は OFF（ON にすると従来どおり遊べます）。ON のとき、スロットの数字3揃い（1〜6）で同じ数字のマスが1つ開き、777 は未開けマスをランダムに1つ開くラッキー役。1ライン +100 ／ 2ライン +150＆STEP+1 ／ トリプルビンゴ +300＆サテライト抽選＆新カード。</div>
+
+      <div class="menuSubHead">カットイン演出（背景ほぼ透過・文字だけが右→左へ流れる）</div>
+      <div class="menuChips expChips" id="cutinOnChips" role="group" aria-label="カットイン演出のON/OFF">
+        <button type="button" id="cutinOnBtn" class="on" aria-pressed="true">ON（既定）</button>
+        <button type="button" id="cutinOffBtn" aria-pressed="false">OFF</button>
+      </div>
+      <div class="menuChips expChips" id="cutinViewChips" role="group" aria-label="カットイン演出の見た目">
+        <button type="button" id="cutinViewA" class="on" aria-pressed="true">A 派手（既定）</button>
+        <button type="button" id="cutinViewB" aria-pressed="false">B さりげなく</button>
+      </div>
+      <div class="menuHint">演出だけで抽選結果・確率は変わりません。777は「777!! 7JP + SUPER FEVER」、フィーバー突入・トリプルビンゴ・JP CHANCE着地は「HOT! FEVER!!」「TRIPLE BINGO!」「JP CHANCE!!」、数字3揃いは「3-MATCH! +WIN」、リーチは「REACH!!」。A は大きめ、B は小さなテキストだけです。</div>
+    </div>
+
+    <!-- ===== 開発者メニュー（⚙ を5秒長押しで表示） ===== -->
+    <div class="menuRow devSection" id="devSection" hidden>
+      <div class="menuRoundHead devHead">開発者メニュー</div>
+
+      <div class="menuSubHead">一括プリセット（全部フル / スッキリ軽量 / 素の本体）</div>
       <div class="menuChips expChips presetList" id="presetChips" role="group" aria-label="一括プリセット切替">
         <button type="button" id="presetFullBtn" class="on" aria-pressed="true">全部フル（既定・ビンゴOFF）</button>
         <button type="button" id="presetLightBtn" aria-pressed="false">スッキリ軽量</button>
         <button type="button" id="presetOffBtn" aria-pressed="false">すべてOFF（素の本体）</button>
       </div>
-      <div class="menuHint" id="presetHint">ワンタップで一括切替。全部フル＝第1〜5弾ON（ビンゴカードはOFF＝既定）・C FT6 2段・A表示（すごろく）・3穴＆斜め3D ／ スッキリ軽量＝第1〜5弾ON（ビンゴカードはOFF）・見た目すべてB（シンプル・真上・最小ピル・1行ピル・さりげなく） ／ すべてOFF＝第1〜5弾OFF（2段目は旧50/50くじ）。ビンゴカードは設定で ON にすると従来どおり遊べます。物理つまみの値はプリセットでは変わりません。</div>
+      <div class="menuHint" id="presetHint">ワンタップで一括切替。全部フル＝全機能ON（ビンゴはOFF＝既定・C FT6 2段・A表示・3穴＆斜め3D・カットインON/A） ／ スッキリ軽量＝ビンゴOFF・見た目すべてB（シンプル・真上・最小ピル・1行ピル・さりげなく） ／ すべてOFF＝サテライトOFF・旧50/50くじ・すごろくOFF・ビンゴOFF。物理つまみの値はプリセットでは変わりません。</div>
 
-      <div class="menuRoundHead">第1弾・第2弾・物理つまみ</div>
-      <div class="expGroup">
-        <div class="menuSubHead">サテライト抽選（3/3で自動発動）</div>
-        <div class="menuChips expChips" id="satOnChips" role="group" aria-label="サテライト抽選 自動発動のON/OFF">
-          <button type="button" id="satOnBtn" class="on" aria-pressed="true">ON</button>
-          <button type="button" id="satOffBtn" aria-pressed="false">OFF</button>
-        </div>
-        <div class="menuSubHead">抽選の見た目（切り替えて比較できます）</div>
-        <div class="menuChips expChips" id="satViewChips" role="group" aria-label="サテライト抽選の見た目">
-          <button type="button" id="satViewA" aria-pressed="false">A ルーレット</button>
-          <button type="button" id="satViewB" aria-pressed="false">B シンプル</button>
-          <button type="button" id="satViewC" class="on" aria-pressed="true">C FT6 2段（既定）</button>
-        </div>
-        <div class="menuChips expChips">
-          <button type="button" id="satTestBtn">サテライト抽選を試す</button>
-          <button type="button" id="stepPlusBtn">ボールステップ +1</button>
-        </div>
-        <div class="menuHint">ボールが手前に落ちるたび STATION CHALLENGE のランプが 1 つ灯り（右サイドの●3つ）、3/3 でサテライト抽選が始まります。第9弾からは金ボール専用（ステチャレ用・タワーと直加算はOFF）。抽選は物理演算（玉が減速してポケットに収まった場所）で決まります。見た目は第14弾から C（FT6 2段）が既定です（未保存時）。C は1段目=回転する3色クルーン（RED/BLUE/YELLOW）→ 2段目=上に大玉1穴クルーン（斜め3D）・下に10分割ピザルーレット（真正面）で、結果は1.3秒後に自動で盤面へ反映して閉じます（OKボタンなし・タップで即閉じ）。A ルーレット／B シンプルにも切替できます。</div>
-        <div class="menuSubHead">JPクルーン形式（JP CHANCE の2段目抽選）</div>
-        <div class="menuChips expChips cruhnModeChips" id="cruhnModeChips" role="group" aria-label="JPクルーン形式">
-          <button type="button" id="cruhnMode3" class="on" aria-pressed="true">3穴クルーン（既定）</button>
-          <button type="button" id="cruhnMode5" aria-pressed="false">5穴クルーン</button>
-          <button type="button" id="cruhnMode2" aria-pressed="false">2段クルーン</button>
-          <button type="button" id="cruhnModeLegacy" aria-pressed="false">旧 50/50 くじ</button>
-        </div>
-        <div class="menuSubHead">クルーンの動き（第7弾：1球／3球／揺らぎ／カオス）</div>
-        <div class="menuChips expChips cruhnModeChips" id="cruhnMotionChips" role="group" aria-label="クルーンの動き">
-          <button type="button" id="cruhnMotStd" class="on" aria-pressed="true">標準1球</button>
-          <button type="button" id="cruhnMotMulti" aria-pressed="false">3球マルチ</button>
-          <button type="button" id="cruhnMotWobble" aria-pressed="false">揺らぎ</button>
-          <button type="button" id="cruhnMotChaos" aria-pressed="false">カオス</button>
-        </div>
-        <div class="menuSubHead">クルーンの視点（切り替えて比較できます）</div>
-        <div class="menuChips expChips" id="cruhnViewChips" role="group" aria-label="クルーンの視点">
-          <button type="button" id="cruhnView3d" class="on" aria-pressed="true">斜め3D（既定）</button>
-          <button type="button" id="cruhnViewTop" aria-pressed="false">真上見下ろし</button>
-        </div>
-        <div class="menuChips expChips">
-          <button type="button" id="cruhnTestBtn">クルーン抽選を試す</button>
-        </div>
-        <div class="menuHint">JP CHANCE に止まると、2段目は本物の物理クルーン（すり鉢ボウルを球が転がって穴へ落ちる）に。形式・動き・視点はここで切替できます。2段＝上段3穴（NEXTで下段へ／+150で確定）→下段5穴を本物の物理で再抽選。動き：標準1球＝従来どおり／3球マルチ＝銀・金・赤の3球が弾性衝突して先着1球で確定／揺らぎ＝傾きうねり＋縁リップ強め／カオス＝3球＋揺らぎ＋リップ。「クルーン抽選を試す」でサテライトを飛ばして即テスト。</div>
-        <div class="menuSubHead">物理つまみ（第6弾・スライダー）</div>
-        <div class="knobBlock">
-          <div class="menuRowHead">
-            <label for="knobG">クルーン重力倍率</label>
-            <span class="menuVal" id="knobGVal">1.00×</span>
-          </div>
-          <input class="menuRange" id="knobG" type="range" min="0.70" max="1.40" step="0.05" value="1.00" aria-label="クルーン重力倍率（0.70〜1.40・0.05刻み）">
-        </div>
-        <div class="knobBlock">
-          <div class="menuRowHead">
-            <label for="knobElev">クルーン3Dカメラ仰角</label>
-            <span class="menuVal" id="knobElevVal">42°</span>
-          </div>
-          <input class="menuRange" id="knobElev" type="range" min="25" max="65" step="1" value="42" aria-label="クルーン3Dカメラ仰角（25〜65度・1度刻み）">
-        </div>
-        <div class="knobBlock">
-          <div class="menuRowHead">
-            <label for="knobSpd">サテライト初速倍率</label>
-            <span class="menuVal" id="knobSpdVal">1.00×</span>
-          </div>
-          <input class="menuRange" id="knobSpd" type="range" min="0.75" max="1.35" step="0.05" value="1.00" aria-label="サテライト初速倍率（0.75〜1.35・0.05刻み）">
-        </div>
-        <div class="menuChips expChips">
-          <button type="button" id="knobResetBtn">物理つまみを初期値に戻す</button>
-        </div>
-        <div class="menuHint">物理数値を自分で調整できます（スライダーは即反映・保存）。重力1.00／仰角42°／初速1.00 が従来と完全一致の既定値です。仰角は「斜め3D」視点のとき効きます。重力はクルーンの玉の転がり、初速はサテライトの玉とホイールの勢いに効きます。</div>
+      <div class="menuSubHead">テスト用ボタン</div>
+      <div class="menuChips expChips devTestGrid" id="devTestGrid">
+        <button type="button" id="satTestBtn">STCを試す</button>
+        <button type="button" id="cruhnTestBtn">クルーン抽選を試す</button>
+        <button type="button" id="tenHoleTestBtn">10穴GOALを試す</button>
+        <button type="button" id="jpcRedTestBtn">赤JPCを試す</button>
+        <button type="button" id="jpcBlueTestBtn">青JPCを試す</button>
+        <button type="button" id="jpcGoldTestBtn">金JPCを試す</button>
+        <button type="button" id="sevenTestBtn">777を試す</button>
+        <button type="button" id="stepPlusBtn">ボールステップ +1</button>
+        <button type="button" id="sugoPlus1Btn">すごろく +1</button>
+        <button type="button" id="sugoPlus2Btn">すごろく +2</button>
+        <button type="button" id="bingoOpenBtn">ビンゴ 1マス開ける</button>
+        <button type="button" id="bingoNewBtn">ビンゴ 新カード</button>
+        <button type="button" id="cutinTestBtn">カットイン確認</button>
       </div>
+      <div class="menuHint">テスト用ボタンは抽選や盤面に直接働きます（開発者向け）。</div>
 
-      <div class="menuRoundHead">第3弾：すごろくマップ</div>
-      <div class="expGroup">
-        <div class="menuSubHead">すごろくマップ（第3弾・スロット揃いで進む）</div>
-        <div class="menuChips expChips" id="sugoOnChips" role="group" aria-label="すごろくマップのON/OFF">
-          <button type="button" id="sugoOnBtn" class="on" aria-pressed="true">ON（既定）</button>
-          <button type="button" id="sugoOffBtn" aria-pressed="false">OFF</button>
+      <div class="menuSubHead">物理つまみ（スライダー）</div>
+      <div class="knobBlock">
+        <div class="menuRowHead">
+          <label for="knobG">クルーン重力倍率</label>
+          <span class="menuVal" id="knobGVal">1.00×</span>
         </div>
-        <div class="menuSubHead">すごろくの見た目（切り替えて比較できます）</div>
-        <div class="menuChips expChips" id="sugoViewChips" role="group" aria-label="すごろくマップの見た目">
-          <button type="button" id="sugoViewA" class="on" aria-pressed="true">A 縦サイド（既定）</button>
-          <button type="button" id="sugoViewB" aria-pressed="false">B 最小ピル</button>
-        </div>
-        <div class="menuChips expChips">
-          <button type="button" id="sugoPlus1Btn">すごろく +1マス</button>
-          <button type="button" id="sugoPlus2Btn">すごろく +2マス</button>
-        </div>
-        <div class="menuHint">第9弾で全11マス（0=START → 1〜9 → 10=GOAL）に。スロットの3揃い（数字1〜6のゾロ目・777）で通常+1マス、フィーバー中は+2マス進み、通過・着地したマスのランプをスピンの色で塗ります（奇数 1・3・5＝赤 ／ 偶数 2・4・6＝青 ／ 777＝虹）。10=GOAL でゴール演出＋10穴クルーン抽選（タワー枚数）。抽選の結果反映後は自動で 0=START へ戻り、周回+1・ランプ消灯で新しい周回へ（第16弾から通過ボーナスは無し）。A は盤面左の縦サイド版、B は「MAP 4/10」の最小ピル表示です。</div>
+        <input class="menuRange" id="knobG" type="range" min="0.70" max="1.40" step="0.05" value="1.00" aria-label="クルーン重力倍率（0.70〜1.40・0.05刻み）">
       </div>
-
-      <div class="menuRoundHead">第4弾：ビンゴカード</div>
-      <div class="expGroup">
-        <div class="menuSubHead">ビンゴカード（第4弾・スロットの数字でマスが開く）</div>
-        <div class="menuChips expChips" id="bingoOnChips" role="group" aria-label="ビンゴカードのON/OFF">
-          <button type="button" id="bingoOffBtn" class="on" aria-pressed="true">OFF（既定）</button>
-          <button type="button" id="bingoOnBtn" aria-pressed="false">ON</button>
+      <div class="knobBlock">
+        <div class="menuRowHead">
+          <label for="knobElev">クルーン3Dカメラ仰角</label>
+          <span class="menuVal" id="knobElevVal">42°</span>
         </div>
-        <div class="menuSubHead">ビンゴの見た目（切り替えて比較できます）</div>
-        <div class="menuChips expChips" id="bingoViewChips" role="group" aria-label="ビンゴカードの見た目">
-          <button type="button" id="bingoViewA" class="on" aria-pressed="true">A 小カード（既定）</button>
-          <button type="button" id="bingoViewB" aria-pressed="false">B 1行ピル</button>
-        </div>
-        <div class="menuChips expChips">
-          <button type="button" id="bingoOpenBtn">ビンゴ 1マス開ける</button>
-          <button type="button" id="bingoNewBtn">ビンゴ 新カード</button>
-        </div>
-        <div class="menuHint">既定は OFF（新規状態ではカード・ピルとも非表示。ON にすると従来どおり遊べます）。ON のとき、スロットの数字3揃い（1〜6）で同じ数字のマスが1つ開き、777 は未開けマスをランダムに1つ開くラッキー役。縦3・横3・斜め2の8ラインで 1ライン +100 ／ 2ライン +150＆STEP+1 ／ 3ライン（トリプルビンゴ）+300＆物理サテライト抽選＆新カード（#+1）。A は盤面上隅の小カード、B は「BINGO 4/9 · リーチ1」の1行ピル表示です。</div>
+        <input class="menuRange" id="knobElev" type="range" min="25" max="65" step="1" value="42" aria-label="クルーン3Dカメラ仰角（25〜65度・1度刻み）">
       </div>
-
-      <div class="menuRoundHead">第5弾：カットイン演出（コンボは第12弾で削除）</div>
-      <div class="expGroup">
-        <div class="menuSubHead">カットイン演出（第12弾: 背景ほぼ透過・文字だけが右→左へ流れる）</div>
-        <div class="menuChips expChips" id="cutinViewChips" role="group" aria-label="カットイン演出の見た目">
-          <button type="button" id="cutinViewA" class="on" aria-pressed="true">A 派手（既定）</button>
-          <button type="button" id="cutinViewB" aria-pressed="false">B さりげなく</button>
+      <div class="knobBlock">
+        <div class="menuRowHead">
+          <label for="knobSpd">サテライト初速倍率</label>
+          <span class="menuVal" id="knobSpdVal">1.00×</span>
         </div>
-        <div class="menuChips expChips">
-          <button type="button" id="cutinTestBtn">カットインを試す</button>
-        </div>
-        <div class="menuHint">第12弾でチェッカーコンボ（#comboStack／節目ボーナス）は削除。カットインは背景ほぼ透過の文字だけ（pointer-events:none・非ブロッキング）が画面右から左へすっと流れます。777は「777!! 7JP + SUPER FEVER」、フィーバー突入・トリプルビンゴ・JP CHANCE着地は「HOT! FEVER!!」「TRIPLE BINGO!」「JP CHANCE!!」、数字3揃いは「3-MATCH! +WIN」、リーチは「REACH!!」。演出だけで抽選結果・確率は変わりません。A は大きめ、B は小さなテキストだけです。</div>
+        <input class="menuRange" id="knobSpd" type="range" min="0.75" max="1.35" step="0.05" value="1.00" aria-label="サテライト初速倍率（0.75〜1.35・0.05刻み）">
       </div>
-
-      <div class="menuRoundHead">第10弾：10穴クルーン・ピザSTC・3色JPC</div>
-      <div class="expGroup" id="lab10Group">
-        <div class="menuSubHead">GOAL 10穴クルーン タワー枚数抽選（青100 / 赤500 / 虹7777）</div>
-        <div class="menuHint">すごろく10=GOAL で 10穴クルーンが発動。左サイドのランプ10個（偶数=青／奇数=赤／777=虹・未点灯は青扱い）がそのまま10穴の色に対応し、銀玉が本物の物理で落ちた穴の色でタワー枚数を抽選します（青100枚・赤500枚・虹7777枚）。第16弾からGOALボーナスはバラコインを出さず、盤面に実際の大きなタワーを1本立てるだけ（青=青オーラの太い1本塔／赤=赤オーラの4本塔／虹=金色ベースの4段×6本塔＋虹の光粒。押されて手前に倒れた瞬間に枚数を直加算）。結果はOKなしで約1.3秒後に自動で盤面へ反映して閉じます（タップで即スキップ）。</div>
-        <div class="menuSubHead">ステーションチャレンジ（C: FT6 ピザ式）</div>
-        <div class="menuHint">見た目「C FT6 2段」（第14弾から既定）は、1段目=回転する3色クルーン（RED／BLUE／YELLOW・物理演算）→ 2段目=上に大玉1穴クルーン（斜め3D・物理演算）／下に10分割ピザルーレット（真正面フラット2D）。2段目のマスは JP ／ 20WIN×4 ／ BALL×5 ／ 20WIN×4 で、20WIN に当たるとそのマスだけ 50WIN へ成長（色別保存）。JP・50WIN で対応する3色JPC（下のボタンで即テスト）へ、BALL×5 は金ボール5球。</div>
-        <div class="menuChips expChips">
-          <button type="button" id="tenHoleTestBtn">10穴クルーンを試す</button>
-        </div>
-        <div class="menuSubHead">3色JPC（別モジュール: jpc_red.js / jpc_blue.js / jpc_gold.js）</div>
-        <div class="menuChips expChips" id="jpcTestChips">
-          <button type="button" id="jpcRedTestBtn">赤JPCを試す</button>
-          <button type="button" id="jpcBlueTestBtn">青JPCを試す</button>
-          <button type="button" id="jpcGoldTestBtn">金JPCを試す</button>
-        </div>
-        <div class="menuChips expChips">
-          <button type="button" id="sevenTestBtn">777（7JP + 超フィーバー）を試す</button>
-        </div>
-        <div class="menuHint">第13弾で3色JPCをGOLDルールに統一 — 3色とも2段クルーン（上段3穴：NEXT／100WIN／150WIN → 下段5穴：色JP／300WIN／500WIN／300WIN／300WIN）。第16弾から各色JPは1,000スタート＋メダル1枚INごとに+0.01UP（100枚で+1・獲得後は1,000へリセット）、JACKPOT枠は非表示、下段の穴と球は一回り小さく（比率≈0.95）粘る物理に調整。すべて物理演算・OKボタンなし（約1.3秒で自動クローズ・タップ即スキップ）、NEXT突破の前に約0.8秒のカットイン「NEXT STAGE」。スロットで777が揃うと 7JP（1,000スタート）を獲得して超フィーバー（95%継続ループ）に突入＋虹ランプ点灯。</div>
+      <div class="menuChips expChips">
+        <button type="button" id="knobResetBtn">物理つまみを初期値に戻す</button>
       </div>
+      <div class="menuHint">物理数値を自分で調整できます（スライダーは即反映・保存）。重力1.00／仰角42°／初速1.00 が既定値です。仰角は「斜め3D」視点のとき効きます。重力はクルーンの玉の転がり、初速はサテライトの玉とホイールの勢いに効きます。</div>
     </div>
+
+    <!-- ===== データ初期化 ===== -->
     <div class="menuRow">
+      <div class="menuRoundHead">データ初期化</div>
       <button class="dangerBtn" id="resetBtn" type="button">データを初期化</button>
       <div class="resetConfirm" id="resetConfirm1" hidden>
         <p class="resetText" id="resetText1">本当に内部データを初期化しますか？ 持ちメダル・累計記録・設定が初期値に戻ります。</p>
@@ -1279,6 +1324,7 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
       </div>
     </div>
   </div>
+  <div class="menuToast" id="devToast" hidden></div>
 </div>
 
 <!-- ヘルプ（5ページめくり：オーバーレイなのでグリッドの高さを変えない） -->
@@ -1343,7 +1389,8 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
         <li><b>第14弾</b> GOAL 10穴クルーンの結果反映後（クローズ時）に自動で 0=START へ戻る（+50・周回+1・ランプ消灯で新ラップ。設定のテストボタンから開いた場合は位置を変えない）／ビンゴカードは既定 OFF（未保存の新規状態・データ初期化後も OFF、設定で ON にすれば従来どおり）／サテライト抽選の見た目は既定を C（FT6 2段：3色クルーン→ピザ＋大玉1穴）に変更（A ルーレット・B シンプルも切替可）／配当の枚数変換ルールを変更（49枚以下はすべて1コイン・50枚以上は50コイン優先で 50コイン=floor(n/50)枚＋余りは1コイン。例: 50=50×1、100=50×2、120=50×2+1×20、300=50×6）。</li>
         <li><b>第15弾</b> 全クルーンの球サイズを穴サイズへ一致（球を大きく。R_BALL/R_HOLE ≈ 0.95）／入賞瞬間の球と穴の位置ズレを修正（落下開始から穴中心へ吸い込む）／球大化に伴う粘りを初速で補償。</li>
         <li><b>第16弾</b> GOALボーナス（10穴クルーン）はバラコインの払い出しを廃止し、盤面に実際の大きなタワーを1本立てるだけに（青100＝青オーラの太い1本塔、赤500＝赤オーラの4本塔、虹7777＝金色ベースの4段×6本塔＋虹の光粒。押されて手前に倒れた瞬間に枚数を直加算）／すごろくSTART通過の +50 ボーナスを廃止（0=START・周回+1・ランプ消灯は維持）／3色JPCは穴と球を一回り小さく（上段 R_HOLE 0.088・下段 0.084）して粘る物理に調整、下段5穴の JACKPOT を 300WIN に差替え／RED・BLUE・GOLD JP は1,000スタート＋1枚INごとに+0.01UP（上限5,000・獲得後1,000へリセット）、7JPは1,000スタート、JACKPOT表示はHUDから非表示／オーバーレイを閉じたあとに画面が約1cm上へズレて残る問題を修正（html/body の overflow・スクロールリセット・resize・STC2段目のキャンバスを小さめに）。</li>
-        <li>各実験機能は ⚙ の「実験スイッチ（第1弾〜第16弾）」で ON/OFF・見た目切替・テストできます。</li>
+        <li><b>第17弾</b> STC 2段目（ピザ）の 50WIN は即JPC発動をやめ、50枚払い出し＋そのマスを JPC マスへ成長させるだけに（JPC マスは初期の0番と同じ常設扱い・成長したマスの表示も JPC）／スロットからのボールは6球上限（フィールド上のボール＋レール待機球で6球。STCのBALL×5は別枠）／スロット変動時間を再調整 — リーチ以上は1.6秒、ボール揃いは0.8秒（保留3個以上は0.6秒）。</li>
+        <li>各実験機能は ⚙ の「実験スイッチ（第1弾〜第17弾）」で ON/OFF・見た目切替・テストできます。</li>
       </ul>
     </div>
 
@@ -1407,6 +1454,7 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
 
 <!-- 第5弾: カットイン演出（全画面固定・pointer-events:none・タップを邪魔しない） -->
 <div class="cutin" id="cutin" aria-hidden="true" hidden></div>
+<div class="hintEdge" id="hintEdge" aria-hidden="true"></div>
 
 <script src="engine.js"></script>
 <script src="jpc_red.js"></script>
@@ -1462,6 +1510,8 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
     bingoState: 'medal-pusher.v1.bingoState',
     // 実験用ラボ（第5弾→第12弾）: カットインの見た目（'A'|'B'）※コンボ（comboOn/maxCombo）は第12弾で削除
     cutinView: 'medal-pusher.v1.cutinView',
+    // 第17弾: カットイン ON/OFF（未保存・'1' は ON、'0' のときだけ OFF）
+    cutinOn: 'medal-pusher.v1.cutinOn',
     // 実験用ラボ（第12弾）: JACKPOT 独立枠カウンター（7JP とは別枠）
     jackpot: 'medal-pusher.v1.jackpot',
     // 実験用ラボ（第6弾）: 物理つまみ（スライダー）— クルーン重力倍率・3Dカメラ仰角・サテライト初速倍率
@@ -1534,6 +1584,8 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
   var bingoView = lsGet(K.bingoView) === 'B' ? 'B' : 'A';
   // 実験用ラボ 第5弾→第12弾: カットインの見た目（既定 'A' = 派手／'B' = さりげなく）。コンボは第12弾で削除。起動時は読むだけ（書き戻さない）
   var cutinView = lsGet(K.cutinView) === 'B' ? 'B' : 'A';
+  // 第17弾: カットイン ON/OFF（既定 ON。'0' のときだけ OFF）
+  var cutinOn = lsGet(K.cutinOn) !== '0';
   // 実験用ラボ 第6弾: 物理つまみ（スライダー）。起動時は読むだけ（書き戻さない）
   //   クルーン重力倍率（0.70〜1.40・0.05刻み・既定1.00）／クルーン3Dカメラ仰角（25〜65°・1刻み・既定42）／サテライト初速倍率（0.75〜1.35・0.05刻み・既定1.00）
   var cruhnGScale = lsNum(K.cruhnGScale, 1.00);
@@ -1560,6 +1612,7 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
       for (var i = 0; i < 10; i++) {
         if (i === 0) out[col][i] = 'jp';
         else if (i === 5) out[col][i] = 'ball';
+        else if (arr[i] === 'jp') out[col][i] = 'jp';   // 第17弾: 50WIN から JPC へ成長したマス
         else out[col][i] = (arr[i] === '50' || arr[i] === 50) ? '50' : '20';
       }
     }
@@ -3569,6 +3622,9 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
   var inVal = document.getElementById('inVal');
   var winVal = document.getElementById('winVal');
   var soundBtn = document.getElementById('soundBtn');
+  var menuSoundOn = document.getElementById('menuSoundOn');     // 第17弾: 設定メニュー内の音 ON/OFF
+  var menuSoundOff = document.getElementById('menuSoundOff');
+  var menuSoundVal = document.getElementById('menuSoundVal');
   var autoBtn = document.getElementById('autoBtn');
   var autoState = document.getElementById('autoState');
   var slotMsg = document.getElementById('slotMsg');
@@ -3577,6 +3633,8 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
   var jackpotJpEl = document.getElementById('jackpotJp');
   var hint = document.getElementById('hint');
   var reelEls = [document.getElementById('reel0'), document.getElementById('reel1'), document.getElementById('reel2')];
+  var reelsEl = document.getElementById('reels');        // 第17弾: 変動1.0秒の予告エフェクト用
+  var hintEdgeEl = document.getElementById('hintEdge');
   var holdsEl = document.getElementById('holds');
   var dotEls = [];
   (function () {
@@ -3591,6 +3649,31 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
     soundBtn.setAttribute('aria-pressed', muted ? 'false' : 'true');
     soundBtn.setAttribute('aria-label', muted ? 'サウンドOFF（タップでON）' : 'サウンドON（タップでOFF）');
     soundBtn.title = muted ? 'サウンドOFF' : 'サウンドON';
+    // 第17弾: 設定メニュー内の「音（サウンド）」も同じ状態を表示
+    if (menuSoundVal) menuSoundVal.textContent = muted ? 'OFF' : 'ON';
+    if (menuSoundOn) {
+      if (muted) { menuSoundOn.classList.remove('on'); menuSoundOn.setAttribute('aria-pressed', 'false'); }
+      else { menuSoundOn.classList.add('on'); menuSoundOn.setAttribute('aria-pressed', 'true'); }
+    }
+    if (menuSoundOff) {
+      if (muted) { menuSoundOff.classList.add('on'); menuSoundOff.setAttribute('aria-pressed', 'true'); }
+      else { menuSoundOff.classList.remove('on'); menuSoundOff.setAttribute('aria-pressed', 'false'); }
+    }
+  }
+  // 第17弾: サウンド ON/OFF の共通処理（右上のアイコンと設定メニュー内の両方から呼ぶ）
+  function setMuted(v) {
+    muted = !!v;
+    lsSet(K.muted, muted ? '1' : '0');
+    updateSoundBtn();
+    if (!muted) {
+      audioUnlock();
+      if (webAudioOn()) tone(880, 0.06, 'triangle', 0.05, 0, 1320); else playSfx('click');
+      slotMsg.textContent = 'サウンドON';
+      slotMsg.className = 'slotMsg';
+    } else {
+      slotMsg.textContent = 'サウンドOFF';
+      slotMsg.className = 'slotMsg';
+    }
   }
   updateSoundBtn();
 
@@ -3613,9 +3696,29 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
         showReel(i, state.reels[i]);
         if (reelEls[i].classList.contains('spin')) reelEls[i].classList.remove('spin');
       }
+      clearSpinHint();   // 第17弾: 変動終了・リセット時に予告クラスを外す
     }
   }
   var spinFaceT = 0;
+  // 第17弾: 変動1.0秒の予告エフェクト（奇数ゾロ目=リール枠が赤フラッシュ／777=金〜虹＋画面端）
+  var spinHintTimer = null;
+  function clearSpinHint() {
+    if (reelsEl) { reelsEl.classList.remove('hintOdd'); reelsEl.classList.remove('hintSeven'); }
+    if (hintEdgeEl) hintEdgeEl.classList.remove('seven');
+    if (spinHintTimer) { clearTimeout(spinHintTimer); spinHintTimer = null; }
+  }
+  function spinHint(kind) {
+    if (!reelsEl) return;
+    clearSpinHint();
+    void reelsEl.offsetWidth;
+    reelsEl.classList.add(kind === 'seven' ? 'hintSeven' : 'hintOdd');
+    if (kind === 'seven' && hintEdgeEl) { void hintEdgeEl.offsetWidth; hintEdgeEl.classList.add('seven'); }
+    spinHintTimer = setTimeout(function () {
+      if (reelsEl) { reelsEl.classList.remove('hintOdd'); reelsEl.classList.remove('hintSeven'); }
+      if (hintEdgeEl) hintEdgeEl.classList.remove('seven');
+      spinHintTimer = null;
+    }, kind === 'seven' ? 1000 : 900);
+  }
   var BALL_FACE_CLASS = { 8: 'blue', 9: 'red', 10: 'gold' };   // FACES[8..10] = BLUE/RED/GOLD
   function showReel(i, faceIdx) {
     var el = reelEls[i];
@@ -3779,20 +3882,9 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
     updateAutoUi();
     if (state.auto) hideHint();
   });
-  soundBtn.addEventListener('click', function () {
-    muted = !muted;
-    lsSet(K.muted, muted ? '1' : '0');
-    updateSoundBtn();
-    if (!muted) {
-      audioUnlock();
-      if (webAudioOn()) tone(880, 0.06, 'triangle', 0.05, 0, 1320); else playSfx('click');
-      slotMsg.textContent = 'サウンドON';
-      slotMsg.className = 'slotMsg';
-    } else {
-      slotMsg.textContent = 'サウンドOFF';
-      slotMsg.className = 'slotMsg';
-    }
-  });
+  soundBtn.addEventListener('click', function () { setMuted(!muted); });
+  if (menuSoundOn) menuSoundOn.addEventListener('click', function () { audioUnlock(); setMuted(false); });
+  if (menuSoundOff) menuSoundOff.addEventListener('click', function () { audioUnlock(); setMuted(true); });
 
   // ============================================================
   // 設定メニュー（⚙小ボタン→オーバーレイ）：横穴シャッター・オート投入速度
@@ -3899,23 +3991,79 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
     lsSet(K.autoRate, autoRate);
     updateAutoRateUi();
   }
-  function openMenu() {
+  // 第17弾: 開発者メニュー（⚙ を5秒長押し）の状態とトースト
+  var devSectionEl = document.getElementById('devSection');
+  var devBadgeEl = document.getElementById('devBadge');
+  var devToastEl = document.getElementById('devToast');
+  var MENU_LONGPRESS_MS = 5000;
+  var menuLongTimer = null;
+  var menuLongFired = false;
+  var menuClickGuard = false;
+  var menuClickGuardTimer = null;
+  var devToastTimer = null;
+  var devMode = false;   // 今開いているメニューが開発者メニューか
+  function showMenuToast(text) {
+    if (!devToastEl) return;
+    devToastEl.textContent = text;
+    devToastEl.hidden = false;
+    if (devToastTimer) clearTimeout(devToastTimer);
+    devToastTimer = setTimeout(function () { devToastEl.hidden = true; devToastTimer = null; }, 1800);
+  }
+  function setDevMenuUi(on) {
+    devMode = !!on;
+    if (devSectionEl) devSectionEl.hidden = !devMode;
+    if (devBadgeEl) devBadgeEl.hidden = !devMode;
+  }
+  function cancelMenuLongPress() {
+    if (menuLongTimer) { clearTimeout(menuLongTimer); menuLongTimer = null; }
+  }
+  function openMenu(dev) {
+    setDevMenuUi(!!dev);
     menuOverlay.hidden = false;
     menuBtn.setAttribute('aria-expanded', 'true');
     updateShutterUi();
     updateAutoRateUi();
     updateFontUi();
+    updateSoundBtn();
+    updateCutinUi();
     setResetStep(0);   // 開くたびに確認は最初から
   }
   function closeMenu() {
+    cancelMenuLongPress();
+    if (devToastTimer) { clearTimeout(devToastTimer); devToastTimer = null; }
+    if (devToastEl) devToastEl.hidden = true;
     menuOverlay.hidden = true;
     menuBtn.setAttribute('aria-expanded', 'false');
+    setDevMenuUi(false);   // 次に通常タップで開き直したときは開発者セクションは非表示
     setResetStep(0);   // 閉じたら確認ステップを初期状態に戻す
     resetOverlayScroll();   // 第16弾: 閉じたあとの画面ズレ・スクロール残りを戻す
   }
+  // 第17弾: 設定メニューの出し分け — 通常タップはプレイヤー設定のみ、⚙ を5秒長押しで開発者メニュー（devSection）を表示
   menuBtn.addEventListener('click', function () {
-    if (menuOverlay.hidden) openMenu(); else closeMenu();
+    if (menuClickGuard) {   // 長押しで開いた直後の click は無視（即閉じしない）
+      menuClickGuard = false;
+      if (menuClickGuardTimer) { clearTimeout(menuClickGuardTimer); menuClickGuardTimer = null; }
+      return;
+    }
+    if (menuOverlay.hidden) openMenu(false); else closeMenu();
   });
+  menuBtn.addEventListener('pointerdown', function () {
+    cancelMenuLongPress();
+    menuLongFired = false;
+    menuLongTimer = setTimeout(function () {
+      menuLongTimer = null;
+      menuLongFired = true;
+      menuClickGuard = true;
+      if (menuClickGuardTimer) clearTimeout(menuClickGuardTimer);
+      menuClickGuardTimer = setTimeout(function () { menuClickGuard = false; menuClickGuardTimer = null; }, 700);
+      openMenu(true);
+      showMenuToast('開発者メニューを開きました');
+    }, MENU_LONGPRESS_MS);
+  });
+  menuBtn.addEventListener('pointerup', cancelMenuLongPress);
+  menuBtn.addEventListener('pointercancel', cancelMenuLongPress);
+  menuBtn.addEventListener('pointerleave', cancelMenuLongPress);
+  menuBtn.addEventListener('contextmenu', function (ev) { if (ev && ev.preventDefault) ev.preventDefault(); });   // iOS の長押しメニューを抑止
   menuClose.addEventListener('click', closeMenu);
   menuOverlay.addEventListener('pointerdown', function (ev) {
     if (ev.target === menuOverlay) closeMenu();   // 背景タップで閉じる
@@ -3992,7 +4140,9 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
     bingo = bingoMakeCard(1);                    // ビンゴカードも #1 の新規カードへ
     if (bingoToast) { bingoToast.hidden = true; bingoToast.textContent = ''; bingoToast.classList.remove('show'); }
     cutinView = 'A';                             // 第5弾→第12弾: カットインの見た目も初期値（A 派手）へ（コンボは削除済み）
+    cutinOn = true;                              // 第17弾: カットインONへ
     hideCutin();                                 // カットインも消す
+    clearSpinHint();                             // 第17弾: 変動予告のクラスも外す
     cruhnGScale = 1.00; cruhnElev = 42; satSpeedScale = 1.00;   // 第6弾も初期値（物理つまみ 1.00 / 42° / 1.00）へ
     if (cruhn.cam) cruhnSetCam();
     cruhn.bgKey = '';
@@ -4783,12 +4933,11 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
     // 第11弾: STC 2段目（10分割ピザ）の結果
     if (k === 'stc20') { E.enqueueFieldPayout(state, 20); stcBoardUpgrade(r.color, r.pocket); saveSoon(); return 'STC 20WIN'; }
     if (k === 'stc50') {
+      // 第17弾: 50WIN では JPC を即発動しない。50枚払い出して、そのマスを JPC マスへ成長させるだけ
+      //   （成長したマスに次に止まったとき stcjp として初めて JPC が発動する）
       E.enqueueFieldPayout(state, 50);
-      var jc50 = stcColorJpc(r.color);
-      enqueueJpc(jc50, 'stc');
-      // 第13弾: JPC 開始の前に約0.8秒のカットイン（RED / BLUE / GOLD JPC）
-      jpcQueueDelay = STC_TRANS_T;
-      showCutin('stcjpc', jpcLabelOf(jc50));
+      stcBoardUpgrade(r.color, r.pocket);
+      saveSoon();
       return 'STC 50WIN';
     }
     if (k === 'stcjp') {
@@ -5265,11 +5414,12 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
   // 第11弾: STC（satView === 'C'）— FT6風 2段構成・全斜め3D
   //   1段目: 回転する3色クルーン（RED / BLUE / YELLOW）— 3穴が三角形に並び、盤面が回転。
   //          玉が物理転がりして穴へ落ち切った色で2段目のテーマが決まる（結果先決めなし）。
-  //   2段目: その色の10分割ピザルーレット（0:JP / 1-4:20WIN / 5:BALL×5 / 6-9:20WIN）
+  //   2段目: その色の10分割ピザルーレット（0:JPC / 1-4:20WIN / 5:BALL×5 / 6-9:20WIN）
   //          ＋ 大玉の通常1穴クルーン（中心の小窪み・小穴・縁を掠める動き・深く沈み切ってから停止）。
   //          20WIN に当たるとそのマスだけ 50WIN に昇格（色別に localStorage 保存）。
-  //          50WIN / JP で該当色のJPCへ（RED→jpc_red / BLUE→jpc_blue / YELLOW→jpc_gold）。
-  //          BALL×5 はメダルなしで金ボールを5球払い出す。
+  //          第17弾: 50WIN は 50枚払い出し＋そのマスを JPC へ昇格させるだけ（即JPC発動はしない）。
+  //          JPC マス（初期の 0 番・50WIN から成長したマス）で該当色のJPCへ（RED→jpc_red / BLUE→jpc_blue / YELLOW→jpc_gold）。
+  //          BALL×5 はメダルなしで金ボールを5球払い出す（STC由来なのでスロットの6球上限とは別枠）。
   // ============================================================
   var STC1_PHYS = {
     // 第14弾: 球を粘らせる調整 — G 0.8倍・空気減衰と転がり摩擦 0.6倍・初速を少し上げる・安全上限を余裕ありへ
@@ -5302,7 +5452,7 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
   var STC2_SEG = Math.PI * 2 / STC2_N;
   var STC2_BALLS = 5;   // 5番マス BALL×5: 金ボール5球
   var STC2_STYLE = {
-    jp:   { l1: 'JP',    l2: '',   c1: '#ffe55c', c2: '#8a6208' },
+    jp:   { l1: 'JPC',   l2: '',   c1: '#ffe55c', c2: '#8a6208' },
     p20:  { l1: '20WIN', l2: '',   c1: '#4ecb7e', c2: '#1c8442' },
     p50:  { l1: '50WIN', l2: '',   c1: '#ff9a5c', c2: '#b3320a' },
     ball: { l1: 'BALL',  l2: '×5', c1: '#bfe8ff', c2: '#1b5f8c' }
@@ -5444,9 +5594,13 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
     if (stc.acc > 0.25) stc.acc = 0;
     if (p.done) stc1Resolve(p.hole);
   }
+  // 第17弾: 20WIN → 50WIN → JPC（'jp'）の2段成長（色別保存）。
+  //   JPC を獲得してもマスは戻さない（初期の 0 番 JPC マスと同じ常設扱い。既存の成長ルールはそのまま）。
   function stcBoardUpgrade(col, pocket) {
     if (!stcBoards[col] || pocket === 0 || pocket === 5) return false;
-    if (stcBoards[col][pocket] === '20') { stcBoards[col][pocket] = '50'; stcBoardsSave(); return true; }
+    var cur = stcBoards[col][pocket];
+    if (cur === '20') { stcBoards[col][pocket] = '50'; stcBoardsSave(); return true; }
+    if (cur === '50') { stcBoards[col][pocket] = 'jp'; stcBoardsSave(); return true; }
     return false;
   }
   function stcStart() { stc1Start(); }
@@ -5555,6 +5709,7 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
     if (pocket === 5) return 'ball';
     var col = stc.color || 'red';
     var board = stcBoards[col] || stcBoardDefault();
+    if (board[pocket] === 'jp') return 'jp';   // 第17弾: 50WIN から成長した JPC マス（0番と同じ扱い）
     return board[pocket] === '50' ? 'p50' : 'p20';
   }
   function stc2Stop() {
@@ -5566,11 +5721,12 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
     var kind = stc2CellKind(stc.pocket);
     var key = kind === 'jp' ? 'stcjp' : (kind === 'ball' ? 'stcball' : (kind === 'p50' ? 'stc50' : 'stc20'));
     stc.result = { key: key, color: col, pocket: stc.pocket, kind: kind };
-    // 表示（短い英語・数字だけ）
-    var title = kind === 'jp' ? 'JP' : (kind === 'ball' ? 'BALL×5' : (kind === 'p50' ? '50WIN' : '20WIN'));
-    var sub = kind === 'jp' ? (stcColorJpc(col) === 'gold' ? 'GOLD JPC' : (col === 'red' ? 'RED JPC' : 'BLUE JPC'))
+    // 表示（短い英語・数字だけ）— 第17弾: JPC マスは「JPC」表示。50WIN は 50枚払い出し＋その場が JPC マスへ成長
+    var jpcNm = jpcLabelOf(stcColorJpc(col));
+    var title = kind === 'jp' ? 'JPC' : (kind === 'ball' ? 'BALL×5' : (kind === 'p50' ? '50WIN' : '20WIN'));
+    var sub = kind === 'jp' ? ('→ ' + jpcNm)
             : (kind === 'ball' ? 'GOLD BALL ×5'
-            : (kind === 'p50' ? '→ ' + (stcColorJpc(col) === 'gold' ? 'GOLD JPC' : (col === 'red' ? 'RED JPC' : 'BLUE JPC')) : '→ 50WIN'));
+            : (kind === 'p50' ? '→ JPC' : '→ 50WIN'));
     satResultTitle.textContent = title;
     satResultSub.textContent = sub;
     satResultEl.hidden = false;
@@ -5732,10 +5888,9 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
     }
     // チーズ面（下地）
     c.beginPath(); c.arc(cx, cy, R * k, 0, Math.PI * 2); c.fillStyle = '#f7d98a'; c.fill();
-    // 10スライス
-    var board = stcBoards[stc.color] || stcBoardDefault();
+    // 10スライス（当たり判定と同じ stc2CellKind で描く: 成長した JPC マス・50WIN も反映）
     for (i = 0; i < PN; i++) {
-      var kind = i === 0 ? 'jp' : (i === 5 ? 'ball' : (board[i] === '50' ? 'p50' : 'p20'));
+      var kind = stc2CellKind(i);
       var stl = STC2_STYLE[kind];
       a0 = theta + i * SG; a1 = a0 + SG;
       c.beginPath();
@@ -5779,7 +5934,7 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
     c.textAlign = 'center'; c.textBaseline = 'middle';
     var Rmid = (R + RH) / 2;
     for (i = 0; i < PN; i++) {
-      var kind2 = i === 0 ? 'jp' : (i === 5 ? 'ball' : (board[i] === '50' ? 'p50' : 'p20'));
+      var kind2 = stc2CellKind(i);
       var sl2 = STC2_STYLE[kind2];
       var la = theta + (i + 0.5) * SG;
       var lx = px(Rmid, la), ly = py(Rmid, la);
@@ -7697,6 +7852,8 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
   var CUTIN_ORDER = ['seven', 'fever', 'triplebingo', 'jpchance', 'triple', 'reach'];
   var cutinViewA = document.getElementById('cutinViewA');
   var cutinViewB = document.getElementById('cutinViewB');
+  var cutinOnBtn = document.getElementById('cutinOnBtn');     // 第17弾: カットイン ON/OFF
+  var cutinOffBtn = document.getElementById('cutinOffBtn');
   var cutinTestBtn = document.getElementById('cutinTestBtn');
   var cutinEl = document.getElementById('cutin');
   var cutinT = 0;       // カットインの残り表示時間（秒）
@@ -7713,10 +7870,19 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
       if (cutinView === 'B') { cutinViewB.classList.add('on'); cutinViewB.setAttribute('aria-pressed', 'true'); }
       else { cutinViewB.classList.remove('on'); cutinViewB.setAttribute('aria-pressed', 'false'); }
     }
+    if (cutinOnBtn) {
+      if (cutinOn) { cutinOnBtn.classList.add('on'); cutinOnBtn.setAttribute('aria-pressed', 'true'); }
+      else { cutinOnBtn.classList.remove('on'); cutinOnBtn.setAttribute('aria-pressed', 'false'); }
+    }
+    if (cutinOffBtn) {
+      if (!cutinOn) { cutinOffBtn.classList.add('on'); cutinOffBtn.setAttribute('aria-pressed', 'true'); }
+      else { cutinOffBtn.classList.remove('on'); cutinOffBtn.setAttribute('aria-pressed', 'false'); }
+    }
   }
   // カットイン表示（演出のみ・抽選結果や確率は変えない）
-  function showCutin(kind, text) {
+  function showCutin(kind, text, force) {
     if (!cutinEl) return false;
+    if (!cutinOn && !force) return false;   // 第17弾: カットインOFFなら表示しない（場面転換の待ち時間・抽選は既存どおり）
     var spec = CUTIN_SPECS[kind] || CUTIN_SPECS.triple;
     var txt = text || spec.text;
     cutinKind = kind;
@@ -7753,15 +7919,25 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
     updateCutinUi();
     updatePresetUi();
   }
-  // テストボタン: カットインを順に試す（表示中の見た目 A/B で出す）
+  // 第17弾: カットイン ON/OFF
+  function setCutinOn(v) {
+    cutinOn = !!v;
+    lsSet(K.cutinOn, cutinOn ? '1' : '0');
+    if (!cutinOn) hideCutin();
+    updateCutinUi();
+    updatePresetUi();
+  }
+  // テストボタン: カットインを順に試す（表示中の見た目 A/B で出す。OFF 中でも確認用に出す）
   function cutinTestFire() {
     if (sat.active) return false;
     var kind = CUTIN_ORDER[cutinTestIdx % CUTIN_ORDER.length];
     cutinTestIdx += 1;
-    return showCutin(kind, null);
+    return showCutin(kind, null, true);
   }
   if (cutinViewA) cutinViewA.addEventListener('click', function () { audioUnlock(); setCutinView('A'); });
   if (cutinViewB) cutinViewB.addEventListener('click', function () { audioUnlock(); setCutinView('B'); });
+  if (cutinOnBtn) cutinOnBtn.addEventListener('click', function () { audioUnlock(); setCutinOn(true); });
+  if (cutinOffBtn) cutinOffBtn.addEventListener('click', function () { audioUnlock(); setCutinOn(false); });
   if (cutinTestBtn) cutinTestBtn.addEventListener('click', function () { audioUnlock(); cutinTestFire(); });
   updateCutinUi();
 
@@ -7866,7 +8042,7 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
   //   light : 第1〜5弾ON（ビンゴカードはOFF）・見た目すべてB（シンプル／真上／最小ピル／1行ピル／さりげなく）・3穴
   //   off   : 第1〜5弾すべてOFF（素の本体＝2段目は旧50/50くじ）
   function presetCurrent() {
-    var allOn = satOn && sugorokuOn && !bingoOn;
+    var allOn = satOn && sugorokuOn && !bingoOn && cutinOn;
     if (allOn && cruhnMode === '3' && satView === 'C' && cruhnView === '3d' && sugorokuView === 'A' && bingoView === 'A' && cutinView === 'A') return 'full';
     if (allOn && cruhnMode === '3' && satView === 'B' && cruhnView === 'top' && sugorokuView === 'B' && bingoView === 'B' && cutinView === 'B') return 'light';
     if (!satOn && !sugorokuOn && !bingoOn && cruhnMode === 'legacy') return 'off';
@@ -7889,13 +8065,13 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
       setCruhnMode('3'); setCruhnView('3d');
       setSugorokuOn(true); setSugorokuView('A');
       setBingoOn(false); setBingoView('A');   // 第14弾: ビンゴは既定OFF
-      setCutinView('A');
+      setCutinOn(true); setCutinView('A');
     } else if (kind === 'light') {
       setSatOn(true); setSatView('B');
       setCruhnMode('3'); setCruhnView('top');
       setSugorokuOn(true); setSugorokuView('B');
       setBingoOn(false); setBingoView('B');   // 第14弾: ビンゴは既定OFF
-      setCutinView('B');
+      setCutinOn(true); setCutinView('B');
     } else if (kind === 'off') {
       setSatOn(false);
       setCruhnMode('legacy');
@@ -8125,6 +8301,8 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
       else if (e === 'towerBreakGold') towerBreakGold++;
       else if (e === 'ballOut') ballOuts++;
       else if (e === 'spinStart') playSoundEvent('spin', function () { tone(620, 0.045, 'sawtooth', 0.03, 0, 1100); });
+      else if (e === 'spinHintOdd') spinHint('odd');     // 第17弾: 変動1.0秒の予告（奇数ゾロ目）
+      else if (e === 'spinHintSeven') spinHint('seven'); // 第17弾: 変動1.0秒の予告（777）
       else if (e === 'spinTriple') { sugoSlotHits++; spinTripleHits++; sugoHits.push('blue'); sugoLastSpin = 'triple'; playSoundEvent('triple', function () {
         tone(784, 0.09, 'square', 0.045, 0, 784);
         tone(988, 0.09, 'square', 0.045, 0.09, 988);
