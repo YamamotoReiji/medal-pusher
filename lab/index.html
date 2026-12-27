@@ -117,7 +117,7 @@ body {
   letter-spacing: 0.02em; color: var(--red); line-height: 1;
 }
 
-/* ---- スロットパネル（第9弾：ほりゅう → リール中央どーん → 説明文字 の縦3段） ---- */
+/* ---- スロットパネル（第21弾：左＝モード＋残り払い出し / 中央＝リール / 右＝7JP・RED・BLUE・GOLD 縦積み） ---- */
 .slot {
   grid-area: slot;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; position: relative;
@@ -128,10 +128,45 @@ body {
   box-shadow: 0 3px 10px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.08);
   min-width: 0;
 }
-.slotTop { display: flex; align-items: center; justify-content: center; gap: 5px; min-width: 0; width: 100%; }
+/* 第21弾: 3列（左のモード＋PAYOUT / 中央リール / 右のJP縦積み） */
+.slotTop { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; column-gap: 4px; min-width: 0; width: 100%; }
+.slotLeft { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 0; }
+.slotLeft .badge { font-size: calc(clamp(10px, 2.9vw, 12px) * var(--fs)); padding: 2px 7px; }
+/* 第21弾: 残り払い出し（未発射の配当枚数）。0のときは visibility:hidden で隠す（高さは確保してモード文字が上下に動かない） */
+.payBox {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0;
+  min-width: 44px; padding: 2px 6px 3px; border-radius: 8px;
+  border: 1px solid rgba(255, 200, 74, 0.42); background: rgba(255, 190, 60, 0.10);
+  box-shadow: 0 0 8px rgba(255, 180, 60, 0.16);
+  line-height: 1; text-align: center; white-space: nowrap;
+  visibility: hidden;
+}
+.payBox.on { visibility: visible; }
+.payBox .payLbl {
+  font-family: "Barlow Condensed", "Pretendard", sans-serif; font-weight: 700;
+  font-size: calc(8.5px * var(--fs)); letter-spacing: 0.12em; line-height: 1; color: var(--ink-dim);
+  text-align: center;
+}
+.payBox .payVal {
+  font-family: "Barlow Condensed", "Pretendard", sans-serif; font-weight: 700;
+  font-size: calc(clamp(14px, 4.4vw, 18px) * var(--fs)); line-height: 1.05;
+  color: #ffd35c; font-variant-numeric: tabular-nums; text-shadow: 0 0 8px rgba(255, 190, 60, 0.55);
+  text-align: center;
+}
+/* 第21弾: リール右の JP 縦積み（7JP / RED / BLUE / GOLD） */
+.jpCol { display: grid; grid-template-columns: auto; gap: 1px; justify-self: center; min-width: 0; }
+.jpRow { display: flex; align-items: baseline; justify-content: space-between; gap: 3px; line-height: 1.05; white-space: nowrap; }
+.jpLbl { font-family: "Barlow Condensed", "Pretendard", sans-serif; font-weight: 700; font-size: calc(9px * var(--fs)); letter-spacing: 0.02em; }
+.jpVal { font-family: "Barlow Condensed", "Pretendard", sans-serif; font-weight: 700; font-size: calc(clamp(10.5px, 2.9vw, 12px) * var(--fs)); font-variant-numeric: tabular-nums; }
+.jpRow.jpSeven .jpLbl, .jpRow.jpSeven .jpVal { color: #ffd35c; text-shadow: 0 0 6px rgba(255, 190, 60, 0.4); }
+.jpRow.jpRed .jpLbl, .jpRow.jpRed .jpVal { color: #ff7d6a; text-shadow: 0 0 6px rgba(255, 90, 70, 0.45); }
+.jpRow.jpBlue .jpLbl, .jpRow.jpBlue .jpVal { color: #7ac9ff; text-shadow: 0 0 6px rgba(80, 170, 255, 0.45); }
+.jpRow.jpGold .jpLbl, .jpRow.jpGold .jpVal { color: #ffe27a; text-shadow: 0 0 6px rgba(255, 210, 80, 0.5); }
+/* 第21弾: 保留ドットはリール真下の細い1行へ（旧「ほりゅう」位置から移動） */
+.holdRow { display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 9px; width: 100%; }
 .holdLbl {
   font-family: "Pretendard", "Hiragino Sans", sans-serif; font-weight: 700;
-  font-size: calc(9.5px * var(--fs)); letter-spacing: 0.1em; line-height: 1;
+  font-size: calc(8.5px * var(--fs)); letter-spacing: 0.08em; line-height: 1;
   color: var(--ink-dim); white-space: nowrap;
 }
 .reels { display: flex; gap: 5px; justify-content: center; flex: none; }
@@ -989,7 +1024,11 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
   .reel.bar { font-size: 14px; }
   .reel .ballSym { width: 34px; height: 34px; }
   .slotInfo { gap: 5px; }
-  .slotTop { gap: 4px; }
+  /* 第21弾: 横幅の広い帯（右サイドバー）では リールを上段いっぱい、下段に左＝モード＋PAYOUT／右＝JP縦積み */
+  .slotTop { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "reels reels" "left jpcol"; column-gap: 6px; row-gap: 8px; }
+  .reels { grid-area: reels; }
+  .slotLeft { grid-area: left; }
+  .jpCol { grid-area: jpcol; justify-self: end; }
   .slotMeta { gap: 4px; flex-wrap: wrap; row-gap: 3px; }
   .badge { font-size: calc(12px * var(--fs)); padding: 2px 8px; }
   .sevenJp { font-size: calc(10.5px * var(--fs)); padding: 1px 5px; }
@@ -1053,20 +1092,34 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
   </header>
 
   <section class="slot" aria-label="ルーレット">
-    <!-- 第9弾: 上は ほりゅう → リール中央どーん → 説明文字 の縦3段 -->
+    <!-- 第21弾: 左＝モード（通常/確変/超フィーバー）＋残り払い出し（PAYOUT） / 中央＝リール / 右＝7JP・RED・BLUE・GOLD 縦積み -->
     <div class="slotTop">
-      <span class="holdLbl" aria-hidden="true">ほりゅう</span>
-      <div class="holds" id="holds" aria-label="ストック"></div>
+      <div class="slotLeft">
+        <span class="badge" id="modeBadge">通常</span>
+        <div class="payBox" id="payBox" aria-label="残り払い出し" aria-hidden="true">
+          <span class="payLbl">PAYOUT</span>
+          <span class="payVal" id="payVal">0</span>
+        </div>
+      </div>
+      <div class="reels" id="reels" aria-hidden="true">
+        <div class="reel" id="reel0">7</div>
+        <div class="reel" id="reel1">7</div>
+        <div class="reel" id="reel2">7</div>
+      </div>
+      <div class="jpCol" id="jpCol" aria-label="JPカウンター">
+        <div class="jpRow jpSeven"><span class="jpLbl">7JP</span><span class="jpVal" id="jpSevenVal">1,000</span></div>
+        <div class="jpRow jpRed"><span class="jpLbl">RED</span><span class="jpVal" id="jpRedVal">1,000</span></div>
+        <div class="jpRow jpBlue"><span class="jpLbl">BLUE</span><span class="jpVal" id="jpBlueVal">1,000</span></div>
+        <div class="jpRow jpGold"><span class="jpLbl">GOLD</span><span class="jpVal" id="jpGoldVal">1,000</span></div>
+      </div>
     </div>
-    <div class="reels" id="reels" aria-hidden="true">
-      <div class="reel" id="reel0">7</div>
-      <div class="reel" id="reel1">7</div>
-      <div class="reel" id="reel2">7</div>
+    <!-- 第21弾: 保留ドットはリール真下の細い1行（旧「ほりゅう」位置から移動） -->
+    <div class="holdRow" id="holdRow">
+      <span class="holdLbl" aria-hidden="true">保留</span>
+      <div class="holds" id="holds" aria-label="保留（ストック）"></div>
     </div>
     <div class="slotInfo">
       <div class="slotMeta">
-        <span class="badge" id="modeBadge">通常</span>
-        <span id="sevenJp" class="sevenJp">7JP 100</span>
         <span id="jackpotJp" class="sevenJp jackpotJp" hidden>JACKPOT 0</span>
         <span class="stepPill" id="stepPill" hidden aria-label="ボールステップ 0/3"><span class="stepLbl" aria-hidden="true">STEP</span><span class="stepOff" aria-hidden="true">OFF</span><span class="stepDot" id="stepDot0"></span><span class="stepDot" id="stepDot1"></span><span class="stepDot" id="stepDot2"></span></span>
         <span class="bingoPill" id="bingoPill" hidden>BINGO 1/9</span>
@@ -1431,6 +1484,7 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
         <li><b>第16弾</b> GOALボーナス（10穴クルーン）はバラコインの払い出しを廃止し、盤面に実際の大きなタワーを1本立てるだけに（青100＝青オーラの太い1本塔、赤500＝赤オーラの4本塔、虹7777＝金色ベースの4段×6本塔＋虹の光粒。押されて手前に倒れた瞬間に枚数を直加算）／すごろくSTART通過の +50 ボーナスを廃止（0=START・周回+1・ランプ消灯は維持）／3色JPCは穴と球を一回り小さく（上段 R_HOLE 0.088・下段 0.084）して粘る物理に調整、下段5穴の JACKPOT を 300WIN に差替え／RED・BLUE・GOLD JP は1,000スタート＋1枚INごとに+0.01UP（上限5,000・獲得後1,000へリセット）、7JPは1,000スタート、JACKPOT表示はHUDから非表示／オーバーレイを閉じたあとに画面が約1cm上へズレて残る問題を修正（html/body の overflow・スクロールリセット・resize・STC2段目のキャンバスを小さめに）。</li>
         <li><b>第17弾</b> STC 2段目（ピザ）の 50WIN は即JPC発動をやめ、50枚払い出し＋そのマスを JPC マスへ成長させるだけに（JPC マスは初期の0番と同じ常設扱い・成長したマスの表示も JPC）／スロットからのボールは6球上限（フィールド上のボール＋レール待機球で6球。STCのBALL×5は別枠）／スロット変動時間を再調整 — リーチ以上は1.6秒、ボール揃いは0.8秒（保留3個以上は0.6秒）。</li>
         <li><b>第18弾</b> STC（C）は上部の文字を消してクルーンとルーレットだけを1画面いっぱいに拡大（2段目は最大340px、ピザのラベルは 20WIN→20・50WIN→50 の大きな数字に）／オーバーレイ確定後の画面ズレを根治（html・body・#app を画面に固定、結果はカード中央に重ねて高さを変えない、カットインを固定ラッパーでクリップ）／通常の⚙は基本設定＋データ初期化のシンプル版、表示・機能は⚙を5秒長押しした開発者メニューへ（一度DEVを出したらそのセッション中は通常タップでもDEVが出ます）。</li>
+        <li><b>第21弾</b> スロット上部HUD：左にモード（通常／確変／超フィーバー）と残り払い出し（PAYOUT・1枚以上のときだけ表示・0のときは非表示）、右に 7JP／RED／BLUE／GOLD の JP を縦積み。保留ドットはリール真下の細い1行へ。RED・BLUE・GOLD JP はリロードしても復元されます。</li>
         <li>各実験機能は ⚙ を5秒長押しした開発者メニュー（DEV）で ON/OFF・見た目切替・テストできます。</li>
       </ul>
     </div>
@@ -1674,7 +1728,7 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
     mfOut: lsHas(K.mfOut) ? lsNum(K.mfOut, totalWinSaved) : totalWinSaved,
     mfSeven: lsNum(K.mfSeven, CFG.MF_SEVEN_INIT),
     jackpot: lsNum(K.jackpot, CFG.MF_JACKPOT_INIT),
-    mfBronze: CFG.MF_JP_BRONZE_INIT,
+    mfBronze: lsNum(K.mfBronze, CFG.MF_JP_BRONZE_INIT),
     mfSilver: lsNum(K.mfSilver, CFG.MF_JP_SILVER_INIT),
     mfGold: lsNum(K.mfGold, CFG.MF_JP_GOLD_INIT),
     mfLowRecover: lsNum(K.mfLowRecover, 0),
@@ -3670,7 +3724,13 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
   var autoState = document.getElementById('autoState');
   var slotMsg = document.getElementById('slotMsg');
   var modeBadge = document.getElementById('modeBadge');
-  var sevenJpEl = document.getElementById('sevenJp');
+  // 第21弾: リール右の JP 縦積み（7JP / RED / BLUE / GOLD）と、左の残り払い出しボックス
+  var jpSevenValEl = document.getElementById('jpSevenVal');
+  var jpRedValEl = document.getElementById('jpRedVal');
+  var jpBlueValEl = document.getElementById('jpBlueVal');
+  var jpGoldValEl = document.getElementById('jpGoldVal');
+  var payBoxEl = document.getElementById('payBox');
+  var payValEl = document.getElementById('payVal');
   var jackpotJpEl = document.getElementById('jackpotJp');
   var hint = document.getElementById('hint');
   var reelEls = [document.getElementById('reel0'), document.getElementById('reel1'), document.getElementById('reel2')];
@@ -3821,7 +3881,7 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
   }
 
   var MODE_LABEL = ['のんびり', '通常', 'チャンス', 'フィーバー'];
-  var uiPrev = { held: -1, totalWin: -1, totalIn: -1, outCount: -1, hold: -1, modeKey: '', auto: null, res: null, mf: '', seven: -1, jackpot: -1 };
+  var uiPrev = { held: -1, totalWin: -1, totalIn: -1, outCount: -1, hold: -1, modeKey: '', auto: null, res: null, mf: '', seven: -1, jackpot: -1, red: -1, blue: -1, gold: -1, payRem: -1 };
   function updateDom() {
     // 数値
     if (uiPrev.held !== state.held) { heldVal.textContent = fmt(state.held); uiPrev.held = state.held; saveSoon(); }
@@ -3837,11 +3897,27 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
     if (uiPrev.mf !== mfKey) { uiPrev.mf = mfKey; saveSoon(); }
     // 第12弾: 変動中は開始時に決めた出目の前の値を表示（確定表示はリール停止と同じタイミング）
     var pv = (state.spinning && state.pending && state.pending.prev) ? state.pending.prev : null;
-    // 7JP（スロット777専用）と JACKPOT（独立枠）の現在値:「通常」バッジの横に 3桁区切りで表示
+    // 第21弾: リール右の縦積み — 7JP（スロット777専用）／RED・BLUE・GOLD（各色JP・1,000スタート＋1枚INごとに+0.01）
     var sevenNow = Math.floor(pv ? pv.mfSeven : state.mfSeven);
-    if (uiPrev.seven !== sevenNow) { uiPrev.seven = sevenNow; sevenJpEl.textContent = '7JP ' + fmt(sevenNow); }
+    if (uiPrev.seven !== sevenNow) { uiPrev.seven = sevenNow; if (jpSevenValEl) jpSevenValEl.textContent = fmt(sevenNow); }
     var jackpotNow = Math.floor(pv ? pv.jackpot : (state.jackpot || 0));
     if (uiPrev.jackpot !== jackpotNow) { uiPrev.jackpot = jackpotNow; if (jackpotJpEl) jackpotJpEl.textContent = 'JACKPOT ' + fmt(jackpotNow); }
+    var redNow = Math.floor(state.mfBronze || 0);
+    if (uiPrev.red !== redNow) { uiPrev.red = redNow; if (jpRedValEl) jpRedValEl.textContent = fmt(redNow); }
+    var blueNow = Math.floor(state.mfSilver || 0);
+    if (uiPrev.blue !== blueNow) { uiPrev.blue = blueNow; if (jpBlueValEl) jpBlueValEl.textContent = fmt(blueNow); }
+    var goldNow = Math.floor(state.mfGold || 0);
+    if (uiPrev.gold !== goldNow) { uiPrev.gold = goldNow; if (jpGoldValEl) jpGoldValEl.textContent = fmt(goldNow); }
+    // 第21弾: 残り払い出し（払い出しキューに残っている枚数の合計: 1コイン残り＋50コイン残り×50）。1枚以上のときだけ表示、0は visibility:hidden（高さは確保）
+    var payRem = Math.max(0, Math.round((state.payoutLeft || 0) + (state.jpBigLeft || 0) * CFG.BIG_MEDAL_VAL));
+    if (uiPrev.payRem !== payRem) {
+      uiPrev.payRem = payRem;
+      if (payValEl) payValEl.textContent = fmt(payRem);
+      if (payBoxEl) {
+        if (payRem >= 1) { payBoxEl.classList.add('on'); payBoxEl.setAttribute('aria-hidden', 'false'); }
+        else { payBoxEl.classList.remove('on'); payBoxEl.setAttribute('aria-hidden', 'true'); }
+      }
+    }
     // 保留ドット
     if (uiPrev.hold !== state.hold) {
       uiPrev.hold = state.hold;
@@ -3849,7 +3925,7 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
         if (i < state.hold) dotEls[i].classList.add('on'); else dotEls[i].classList.remove('on');
       }
     }
-    // 内部モードバッジ（表示は 通常／フィーバー／超フィーバーの3択。mfMode 0/1/2 は通常扱い）
+    // 第21弾: 左のモード表示は 通常／確変／超フィーバーの3択（kakuhen>0 または mfMode=3 を確変扱い。mfMode 0/1/2 は通常）
     var vMode = pv ? pv.mfMode : state.mfMode, vKaku = pv ? pv.kakuhen : state.kakuhen, vSuper = pv ? pv.superFever : state.superFever;
     var modeKey = vMode + ':' + vKaku + ':' + vSuper;
     if (uiPrev.modeKey !== modeKey) {
@@ -3857,8 +3933,8 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
       if (vSuper > 0) {
         modeBadge.textContent = '超フィーバー';
         modeBadge.className = 'badge super';
-      } else if (vMode === 3) {
-        modeBadge.textContent = 'フィーバー';
+      } else if (vKaku > 0 || vMode === 3) {
+        modeBadge.textContent = '確変';
         modeBadge.className = 'badge kakuhen';
       } else {
         modeBadge.textContent = '通常';
@@ -4221,6 +4297,7 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
     // UIキャッシュを全消しして作り直した状態を即表示（saveSoon は走らせない）
     uiPrev.held = -1; uiPrev.totalWin = -1; uiPrev.totalIn = -1; uiPrev.outCount = -1;
     uiPrev.hold = -1; uiPrev.modeKey = ''; uiPrev.auto = null; uiPrev.res = null; uiPrev.mf = ''; uiPrev.seven = -1; uiPrev.jackpot = -1;
+    uiPrev.red = -1; uiPrev.blue = -1; uiPrev.gold = -1; uiPrev.payRem = -1;
     shownResultAt = -1;
     updateDom();
     if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }

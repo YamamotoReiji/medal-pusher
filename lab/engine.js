@@ -459,10 +459,11 @@
       mfSeven: Math.min(CFG.MF_SEVEN_CAP, num(saved.mfSeven, CFG.MF_SEVEN_INIT)),
       // 第12弾: JACKPOT（7JP とは別の独立枠カウンター・保存・初期化対応）
       jackpot: Math.min(CFG.MF_JACKPOT_CAP, num(saved.jackpot, CFG.MF_JACKPOT_INIT)),
-      // 第16弾: RED/BLUE/GOLD JP は 1,000 スタート（1枚INごとに +0.01 ずつ育つ。createState は初期値から）
-      mfBronze: CFG.MF_JP_BRONZE_INIT,
-      mfSilver: CFG.MF_JP_SILVER_INIT,
-      mfGold: CFG.MF_JP_GOLD_INIT,
+      // 第16弾: RED/BLUE/GOLD JP は 1,000 スタート（1枚INごとに +0.01 ずつ育つ）
+      // 第21弾: 保存値（saved.mfBronze/mfSilver/mfGold）があれば復元する（1,000〜5,000にクランプ。未保存は初期値 1,000）
+      mfBronze: clamp(num(saved.mfBronze, CFG.MF_JP_BRONZE_INIT), CFG.MF_JP_BRONZE_INIT, CFG.MF_JP_BRONZE_CAP),
+      mfSilver: clamp(num(saved.mfSilver, CFG.MF_JP_SILVER_INIT), CFG.MF_JP_SILVER_INIT, CFG.MF_JP_SILVER_CAP),
+      mfGold: clamp(num(saved.mfGold, CFG.MF_JP_GOLD_INIT), CFG.MF_JP_GOLD_INIT, CFG.MF_JP_GOLD_CAP),
       mfLowRecover: num(saved.mfLowRecover, 0),
 
       // ---- 内部状態（起動時は Normal から。保存しない） ----
