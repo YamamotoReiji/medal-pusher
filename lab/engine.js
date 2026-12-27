@@ -140,16 +140,19 @@
     //   7JP      : スロットの777揃い専用。100枚INごとに +1、上限 7,777（払出後 100 にリセット）
     //   JACKPOT  : 7JP とは別の独立枠カウンター（保存・初期化対応）。100枚INごとに +1、上限 5,000
     //   RED JP / BLUE JP / GOLD JP : 3色それぞれ保存。とりあえず 2,000枚ずつ固定（蓄積しない）
-    MF_SEVEN_INIT: 100,
+    // 第16弾: 7JP は 1,000 スタート（100枚INごとに +1・上限 7,777・777専用は維持）
+    MF_SEVEN_INIT: 1000,
     MF_SEVEN_CAP: 7777,
     MF_SEVEN_STEP: 100,
     MF_JACKPOT_INIT: 0,
     MF_JACKPOT_CAP: 5000,
     MF_JACKPOT_RESET: 0,
     MF_JACKPOT_STEP: 100,
-    MF_JP_BRONZE_INIT: 2000, MF_JP_BRONZE_CAP: 2000, MF_JP_BRONZE_RESET: 2000,
-    MF_JP_SILVER_INIT: 2000, MF_JP_SILVER_CAP: 2000, MF_JP_SILVER_RESET: 2000,
-    MF_JP_GOLD_INIT: 2000, MF_JP_GOLD_CAP: 2000, MF_JP_GOLD_RESET: 2000,
+    // 第16弾: RED / BLUE / GOLD JP は 1,000 スタート＋メダル1枚INごとに +0.01（100枚INで +1）。獲得後も 1,000 へリセット
+    MF_JP_STEP: 0.01,
+    MF_JP_BRONZE_INIT: 1000, MF_JP_BRONZE_CAP: 5000, MF_JP_BRONZE_RESET: 1000,
+    MF_JP_SILVER_INIT: 1000, MF_JP_SILVER_CAP: 5000, MF_JP_SILVER_RESET: 1000,
+    MF_JP_GOLD_INIT: 1000, MF_JP_GOLD_CAP: 5000, MF_JP_GOLD_RESET: 1000,
     // 第12弾: 超フィーバー突入後の継続ループ（95%で継続・5%で終了。777は必ず継続）
     MF_SUPER_CONT_RATE: 0.95,
     // 第12弾: スロット変動時間のメリハリ（ハズレ約0.8秒／リーチ以上は約2.8秒に統一）
@@ -331,6 +334,14 @@
     TOWER_SPAWN_CD: 0.35,      // 連続出現を防ぐクールダウン（秒）
     TOWER_FALL_Y: 2.11,        // ここまで押し出されたら手前へ倒れて崩れる（edgeDropY 2.13 のキワキワ直前。旧 1.84 = D - 0.26）
     TOWER_FALL_TIME: 1.60,     // 倒壊演出の長さ（秒。旧 0.55。0→0.95秒で真横まで倒れ切り、1.05→1.60秒でフェードアウト）
+    // ---- 第16弾: GOALボーナス専用の実タワー（10穴クルーンの 100 / 500 / 7777）。
+    //   TOWER_ENABLED=false（金ボールの自動タワーOFF）のまま、E.spawnGoalTower(state, color, value) で盤面に1本立てる。
+    //   サイズは出現頻度が下がったぶん、通常タワー（青50・赤200・金500）より一回り大きく迫力が出る寸法にする。
+    //   rows=段数 / per=本数 / tiers=段重ね / ring=円形配置の半径 / scale=コイン描画倍率 / stepK=1段の高さ倍率 / rad=衝突半径 / footR=占有半径
+    GOAL_TOWER_BLUE:  { rows: 24, per: 1, tiers: 1, ring: 0,     scale: 1.45, stepK: 0.60, rad: 0.125, footR: 0.125 },
+    GOAL_TOWER_RED:   { rows: 26, per: 4, tiers: 1, ring: 0.062, scale: 0.95, stepK: 0.95, rad: 0.150, footR: 0.150 },
+    GOAL_TOWER_GOLD:  { rows: 18, per: 6, tiers: 4, ring: 0.110, scale: 0.80, stepK: 0.62, rad: 0.185, footR: 0.185 },
+    GOAL_TOWER_VAL: { blue: 100, red: 500, gold: 7777 },
     BALL_ROLL: 0,           // ボールだけ勝手に転がる項（0。メダルと同じく押された分だけ進む）
     SLOP: 0.0264,       // メダル同士の重なり許容（＝R*0.40）。同層の最小中心距離は 2R - SLOP = 1.6R
     LAYER_MIN_K: 0.62,  // 層が違う（z が違う）同士の最小中心距離の係数（同層の 62% ≒ 0.99R）
@@ -442,7 +453,7 @@
       mfSeven: Math.min(CFG.MF_SEVEN_CAP, num(saved.mfSeven, CFG.MF_SEVEN_INIT)),
       // 第12弾: JACKPOT（7JP とは別の独立枠カウンター・保存・初期化対応）
       jackpot: Math.min(CFG.MF_JACKPOT_CAP, num(saved.jackpot, CFG.MF_JACKPOT_INIT)),
-      // 第12弾: RED/BLUE/GOLD JP は 2,000枚ずつ固定（蓄積しない）
+      // 第16弾: RED/BLUE/GOLD JP は 1,000 スタート（1枚INごとに +0.01 ずつ育つ。createState は初期値から）
       mfBronze: CFG.MF_JP_BRONZE_INIT,
       mfSilver: CFG.MF_JP_SILVER_INIT,
       mfGold: CFG.MF_JP_GOLD_INIT,
@@ -739,6 +750,10 @@
     //   RED/BLUE/GOLD JP は 2,000枚固定（蓄積しない）
     if (st.mfIn % CFG.MF_SEVEN_STEP === 0) st.mfSeven = Math.min(CFG.MF_SEVEN_CAP, st.mfSeven + 1);
     if (st.mfIn % CFG.MF_JACKPOT_STEP === 0) st.jackpot = Math.min(CFG.MF_JACKPOT_CAP, (st.jackpot || 0) + 1);
+    // 第16弾: RED / BLUE / GOLD JP は1枚INごとに +0.01（100枚で +1）。上限 5,000
+    st.mfBronze = Math.min(CFG.MF_JP_BRONZE_CAP, (st.mfBronze || 0) + CFG.MF_JP_STEP);
+    st.mfSilver = Math.min(CFG.MF_JP_SILVER_CAP, (st.mfSilver || 0) + CFG.MF_JP_STEP);
+    st.mfGold = Math.min(CFG.MF_JP_GOLD_CAP, (st.mfGold || 0) + CFG.MF_JP_STEP);
     var aim = (typeof aimX === 'number' && isFinite(aimX)) ? aimX : 0;
     var x = clamp(aim + (st.rng() * 2 - 1) * 0.02, -CFG.DROP_X_MAX, CFG.DROP_X_MAX);
     // 1段テーブルの奥（プッシャー最大前進の前端のすぐ手前）に落とす。
@@ -2060,6 +2075,40 @@
     return CFG.TOWER_STACK_ROWS;
   }
 
+  // 第16弾: タワーの衝突半径（通常は CFG.TOWER_R。GOALタワーは個別の rad を持つ）
+  function towerRadOf(t) {
+    return (t && typeof t.rad === 'number' && t.rad > 0) ? t.rad : CFG.TOWER_R;
+  }
+
+  // 第16弾: GOALボーナス専用の実タワーを盤面に1本立てる（TOWER_ENABLED=false のまま使える特別API）
+  //   color: 'blue' | 'red' | 'rainbow'（'gold' も rainbow=gold 扱い） / value: 100 | 500 | 7777
+  //   ・towers[] にそのまま入る本物のタワー。押し出し・崩れ・倒壊時の加算（value を held/totalWin/mfOut へ）は既存処理をそのまま使う。
+  //   ・大きいタワーなので footR / rad も大きく、レーン内（|x| <= TOWER_LANE_HALF - rad）に収まる。
+  function spawnGoalTower(st, color, value) {
+    var col = (color === 'red') ? 'red' : ((color === 'gold' || color === 'rainbow') ? 'gold' : 'blue');
+    var sp = col === 'red' ? CFG.GOAL_TOWER_RED : (col === 'gold' ? CFG.GOAL_TOWER_GOLD : CFG.GOAL_TOWER_BLUE);
+    var val = Math.max(0, Math.round(num(value, CFG.GOAL_TOWER_VAL[col])));
+    var rad = sp.rad;
+    var xLim = Math.max(0, CFG.TOWER_LANE_HALF - rad);
+    var x = 0;
+    // 既に立っているタワーがあれば同じ x（中央レーン）に並べる
+    for (var ti = 0; ti < st.towers.length; ti++) {
+      if (st.towers[ti].state === 'stand') { x = st.towers[ti].x; break; }
+    }
+    if (x > xLim) x = xLim; else if (x < -xLim) x = -xLim;
+    var y = st.lip + rad + 0.012;
+    var t = {
+      id: st.towerId++, x: x, y: y, color: col, value: val,
+      footR: sp.footR, rad: rad, goal: true, rainbow: (color === 'rainbow'),
+      rows: sp.rows, per: sp.per, tiers: sp.tiers, ring: sp.ring, scale: sp.scale, stepK: sp.stepK,
+      state: 'stand', fallT: 0, tilt: st.rng() < 0.5 ? -1 : 1, glint: 0.4
+    };
+    st.towers.push(t);
+    st.events.push('towerSpawn');
+    st.events.push('goalTowerSpawn');
+    return t;
+  }
+
   function spawnTower(st, q) {
     var xLim = Math.max(0, Math.min(CFG.TOWER_SPAWN_X, CFG.TOWER_LANE_HALF - CFG.TOWER_R));
     // 中央レーンで奥→手前へ真っ直ぐの縦列になるよう、先に立っているタワーがあれば同じ x に立てる（無ければ中央 x=0）
@@ -2079,7 +2128,8 @@
   }
 
   function collapseTower(st, t) {
-    if (!CFG.BALL_PAYOUT_ENABLED) {   // 第9弾: 直加算OFFなら崩壊しても加算しない
+    // 第16弾: GOALタワーは BALL_PAYOUT_ENABLED=false でも倒壊の瞬間に value を直加算する
+    if (!CFG.BALL_PAYOUT_ENABLED && !t.goal) {   // 第9弾: 直加算OFFなら崩壊しても加算しない
       st.jpcFlash = Math.max(st.jpcFlash, 0.8);
       st.winFlash = Math.max(st.winFlash, t.color === 'gold' ? 1.0 : (t.color === 'red' ? 0.9 : 0.5));
       st.events.push(t.color === 'gold' ? 'towerBreakGold' : (t.color === 'red' ? 'towerBreakRed' : 'towerBreakBlue'));
@@ -2130,11 +2180,11 @@
         continue;
       }
       // 見えない壁：タワーは中央レーン内に閉じ込める（見た目上は線を描かない）
-      var laneXLim = Math.max(0, CFG.TOWER_LANE_HALF - CFG.TOWER_R);
+      var laneXLim = Math.max(0, CFG.TOWER_LANE_HALF - towerRadOf(t));
       if (t.x > laneXLim) t.x = laneXLim;
       else if (t.x < -laneXLim) t.x = -laneXLim;
       // 上段（プッシャー前縁）に押される：前進分だけ一緒に進み、戻っても付いてこない
-      var minY = st.lip + CFG.TOWER_R;
+      var minY = st.lip + towerRadOf(t);
       if (t.y < minY) t.y = minY;
       if (t.y > CFG.TOWER_FALL_Y) t.y = CFG.TOWER_FALL_Y;
       if (t.y >= CFG.TOWER_FALL_Y) {
@@ -2156,12 +2206,13 @@
     //    ・上段（st.lip）に直接押されるときだけ確実に前進する（2) の処理）。
     if (st.towers.length === 0) return;
     var coins = st.coins;
-    var laneXLim2 = Math.max(0, CFG.TOWER_LANE_HALF - CFG.TOWER_R);
     var maxStep = CFG.TOWER_MAX_SPEED * dt;
     var k, dx, dy, d2, dist, minD, nx, ny, pen, share, back;
     for (i = 0; i < st.towers.length; i++) {
       t = st.towers[i];
       if (t.state !== 'stand') continue;
+      var radT = towerRadOf(t);
+      var laneXLim2 = Math.max(0, CFG.TOWER_LANE_HALF - radT);
       var moved = 0;
       // 第12弾: 前後バランス — 真ん中より手前は約1.2倍重め、奥は軽く進みやすい
       var tMidY = (edgeDropY() + pushMaxY()) * 0.5;
@@ -2173,7 +2224,7 @@
         if (c.air || c.state !== 'live' || c.ball) continue;
         if (c.y >= t.y) continue;
         dx = c.x - t.x; dy = c.y - t.y;
-        minD = CFG.TOWER_R + radOf(c) - CFG.SLOP;
+        minD = radT + radOf(c) - CFG.SLOP;
         d2 = dx * dx + dy * dy;
         if (d2 >= minD * minD) continue;
         dist = Math.sqrt(d2);
@@ -2192,7 +2243,7 @@
         if (c.air || c.state !== 'live' || c.ball) continue;
         if (c.y < t.y) continue;
         dx = c.x - t.x; dy = c.y - t.y;
-        minD = CFG.TOWER_R + radOf(c) - CFG.SLOP;
+        minD = radT + radOf(c) - CFG.SLOP;
         d2 = dx * dx + dy * dy;
         if (d2 >= minD * minD) continue;
         dist = Math.sqrt(d2);
@@ -2226,7 +2277,7 @@
     stand.sort(function (a, b) { return a.y - b.y; });
     var cap = capOverride > 0 ? capOverride : CFG.TOWER_SEP_SPEED * (dt > 0 ? dt : 1 / 60);
     for (i = 1; i < stand.length; i++) {
-      var needY = stand[i - 1].y + towerFoot(stand[i - 1].color) + towerFoot(stand[i].color) + CFG.TOWER_SPACING_GAP;
+      var needY = stand[i - 1].y + towerFootOf(stand[i - 1]) + towerFootOf(stand[i]) + CFG.TOWER_SPACING_GAP;
       if (stand[i].y < needY) {
         var gap = needY - stand[i].y;
         var tMidS = (edgeDropY() + pushMaxY()) * 0.5;
@@ -2374,6 +2425,8 @@
     BALL_FACES: BALL_FACES,
     fieldBallCount: fieldBallCount,
     towerRows: towerRows,
+    towerRadOf: towerRadOf,
+    spawnGoalTower: spawnGoalTower,
     collapseTower: collapseTower,
     updateTowers: updateTowers,
     towerFoot: towerFoot,

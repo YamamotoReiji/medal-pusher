@@ -2,7 +2,7 @@
  * jpc_blue.js — 青JPC モジュール（window.JPCBlue）
  *   第13弾: 3色JPC統一 — GOLD のルールに揃えた 2段クルーン（本物の物理演算・結果先決めなし）
  *       上段3穴: NEXT（下段へ）／100WIN／150WIN
- *       下段5穴: BLUE JP（2000固定）／JACKPOT（独立枠）／500WIN／300WIN／300WIN
+ *       下段5穴: BLUE JP（1,000スタート+0.01UP）／300WIN／500WIN／300WIN／300WIN（第16弾: JACKPOT→300WIN）
  *   ・NEXT 突破の前に約0.8秒のカットイン「NEXT STAGE」
  *   ・OKボタンなし（結果表示から約1.3秒で自動クローズ・タップで即スキップ）
  *   ・持ちメダル・JPプールの反映は本体の window.JPCB ブリッジ経由
@@ -16,12 +16,13 @@
   var BP = {
     // 第14弾: 球を粘らせる調整 — G 0.8倍・K_AIR/MU_ROLL 0.6倍・V0F 少し上げ・MAXT に余裕
     // 第15弾: 球半径は各STAGE定義の R_BALL（上段0.110＝R_HOLE 0.115／下段0.105＝R_HOLE 0.11）を優先。RB は既定値
-    G: 27.2, RS: 2.0, R_WALL: 1.0, RB: 0.105, E_WALL: 0.42, K_AIR: 0.18, MU_ROLL: 0.0048,
-    H: 1 / 180, FALL_DEPTH: 0.09, V0F: 1.05, V0R: 0.26, MAXT: 24,   // 第15弾: 球大化で周回半径が縮んだぶん V0F 0.78→1.05 で粘りを補償
+    // 第16弾: 「JPCクルーンもSTCみたいに粘るように（穴がでかすぎる）」→ 穴と球を一回り小さく（比率≈0.95）＋空気抵抗/転がり摩擦を下げ・MAXT 28
+    G: 27.2, RS: 2.0, R_WALL: 1.0, RB: 0.084, E_WALL: 0.42, K_AIR: 0.14, MU_ROLL: 0.0038,
+    H: 1 / 180, FALL_DEPTH: 0.09, V0F: 1.05, V0R: 0.26, MAXT: 28,   // 第15弾: 球大化で周回半径が縮んだぶん V0F 0.78→1.05 で粘りを補償
     STALL_V: 0.10, STALL_T: 0.5, JITTER: 12.0, STALL_BURST: 1.5
   };
   var STAGE1 = {
-    label: 'BLUE JPC 上段（3穴）', dist: 0.40, R_HOLE: 0.115, R_BALL: 0.110, R_PIT: 0.25, D: 0.10, lblR: 0.74,
+    label: 'BLUE JPC 上段（3穴）', dist: 0.40, R_HOLE: 0.088, R_BALL: 0.084, R_PIT: 0.20, D: 0.075, lblR: 0.74,   // 第16弾: 一回り小さい穴・球
     holes: [
       { key: 'next', l1: 'NEXT',   col: '#ffe55c', ang: -90 },
       { key: 'p100', l1: '100WIN', col: '#7dffb0', ang: 150 },
@@ -29,10 +30,10 @@
     ]
   };
   var STAGE2 = {
-    label: 'BLUE JPC 下段（5穴）', dist: 0.48, R_HOLE: 0.11, R_BALL: 0.105, R_PIT: 0.21, D: 0.10, lblR: 0.80,
+    label: 'BLUE JPC 下段（5穴）', dist: 0.48, R_HOLE: 0.084, R_BALL: 0.080, R_PIT: 0.17, D: 0.075, lblR: 0.80,   // 第16弾: 一回り小さい穴・球
     holes: [
       { key: 'bluejp',  l1: 'BLUE JP', col: '#6fc0ff', ang: -90 },
-      { key: 'jackpot', l1: 'JACKPOT', col: '#ff9a5c', ang: -18 },
+      { key: 'p300b',   l1: '300WIN',  col: '#ff9a5c', ang: -18 },   // 第16弾: JACKPOT（未使用）→ 300WIN へ差替え
       { key: 'p500',    l1: '500WIN',  col: '#8fd6ff', ang: 54 },
       { key: 'p300c',   l1: '300WIN',  col: '#7dffb0', ang: 126 },
       { key: 'p300d',   l1: '300WIN',  col: '#b48bff', ang: 198 }

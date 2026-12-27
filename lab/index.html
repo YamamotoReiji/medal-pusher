@@ -31,7 +31,7 @@
 html.font-s { --fs: 0.85; }
 html.font-xs { --fs: 0.72; }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-html { height: 100%; }
+html { height: 100%; overflow: hidden; overscroll-behavior: none; }
 body {
   margin: 0; height: 100%;
   background: #0b0305;
@@ -184,6 +184,8 @@ body {
   color: #ffb07a; text-shadow: 0 0 8px rgba(255, 120, 60, 0.45);
   border-color: rgba(255, 150, 90, 0.34); background: rgba(255, 120, 60, 0.10);
 }
+/* 第16弾: JACKPOT は今の所使っていないので HUD では非表示 */
+.jackpotJp[hidden] { display: none !important; }
 .badge {
   font-family: "Barlow Condensed", "Pretendard", sans-serif; font-weight: 700;
   font-size: calc(clamp(8px, 2.3vw, 10px) * var(--fs)); letter-spacing: 0.03em; padding: 1px 5px; border-radius: 999px; line-height: 1.15;
@@ -677,6 +679,8 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
 .satOverlay[hidden] { display: none; }
 .satCard {
   width: min(340px, 100%); max-height: 100%; overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
   background: radial-gradient(120% 75% at 50% 0%, #52131b 0%, #260a0f 55%, #120508 100%);
   border: 1.5px solid rgba(255, 200, 74, 0.75);
   border-radius: 18px;
@@ -684,6 +688,10 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
   box-shadow: 0 14px 44px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 0 34px rgba(255, 170, 60, 0.22);
   color: var(--ink); text-align: center;
 }
+/* 第16弾: STC 2段目（正方形キャンバス2枚が縦に並ぶ）はカードの縦幅を抑えて iPhone の1画面にスッキリ収める */
+.satCard.stc2 { padding: 8px 12px 10px; }
+.satCard.stc2 .satCanvas { width: min(235px, 34dvh); margin: 4px auto 2px; }
+.satCard.stc2 .satTitle { font-size: calc(20px * var(--fs)); }
 .satTitle {
   font-family: "Barlow Condensed", "Pretendard", sans-serif; font-weight: 700; letter-spacing: 0.06em;
   font-size: calc(22px * var(--fs)); line-height: 1.1; color: var(--gold);
@@ -789,6 +797,8 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
 .jpcOverlay[hidden] { display: none; }
 .jpcCard {
   width: min(340px, 100%); max-height: 100%; overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
   background: radial-gradient(120% 75% at 50% 0%, #52131b 0%, #260a0f 55%, #120508 100%);
   border: 1.5px solid rgba(255, 200, 74, 0.75);
   border-radius: 18px;
@@ -966,7 +976,7 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
       <div class="slotMeta">
         <span class="badge" id="modeBadge">通常</span>
         <span id="sevenJp" class="sevenJp">7JP 100</span>
-        <span id="jackpotJp" class="sevenJp jackpotJp">JACKPOT 0</span>
+        <span id="jackpotJp" class="sevenJp jackpotJp" hidden>JACKPOT 0</span>
         <span class="stepPill" id="stepPill" hidden aria-label="ボールステップ 0/3"><span class="stepLbl" aria-hidden="true">STEP</span><span class="stepOff" aria-hidden="true">OFF</span><span class="stepDot" id="stepDot0"></span><span class="stepDot" id="stepDot1"></span><span class="stepDot" id="stepDot2"></span></span>
         <span class="bingoPill" id="bingoPill" hidden>BINGO 1/9</span>
       </div>
@@ -1097,7 +1107,7 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
 
     <div class="menuRow">
       <div class="menuRowHead">
-        <label>実験スイッチ（第1弾〜第14弾）</label>
+        <label>実験スイッチ（第1弾〜第16弾）</label>
         <!-- 旧見出し（既存検証 verify_lab4 / verify_lab5 / verify_lab7 / verify_lab8 / verify_lab9 の互換用に残置）: 実験スイッチ（第1弾〜第5弾） / 実験スイッチ（第1弾〜第4弾） / 実験スイッチ（第1弾〜第6弾） / 実験スイッチ（第1弾〜第7弾） / 実験スイッチ（第1弾〜第8弾） / 実験スイッチ（第1弾〜第9弾） -->
         <span class="menuVal" id="stepVal">STEP 0/3</span>
       </div>
@@ -1195,7 +1205,7 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
           <button type="button" id="sugoPlus1Btn">すごろく +1マス</button>
           <button type="button" id="sugoPlus2Btn">すごろく +2マス</button>
         </div>
-        <div class="menuHint">第9弾で全11マス（0=START → 1〜9 → 10=GOAL）に。スロットの3揃い（数字1〜6のゾロ目・777）で通常+1マス、フィーバー中は+2マス進み、通過・着地したマスのランプをスピンの色で塗ります（奇数 1・3・5＝赤 ／ 偶数 2・4・6＝青 ／ 777＝虹）。10=GOAL でゴール演出＋10穴クルーン抽選（タワー枚数）。抽選の結果反映後は自動で 0=START へ戻り、+50・周回+1（ランプ配列はリセット）して新しい周回へ。A は盤面左の縦サイド版、B は「MAP 4/10」の最小ピル表示です。</div>
+        <div class="menuHint">第9弾で全11マス（0=START → 1〜9 → 10=GOAL）に。スロットの3揃い（数字1〜6のゾロ目・777）で通常+1マス、フィーバー中は+2マス進み、通過・着地したマスのランプをスピンの色で塗ります（奇数 1・3・5＝赤 ／ 偶数 2・4・6＝青 ／ 777＝虹）。10=GOAL でゴール演出＋10穴クルーン抽選（タワー枚数）。抽選の結果反映後は自動で 0=START へ戻り、周回+1・ランプ消灯で新しい周回へ（第16弾から通過ボーナスは無し）。A は盤面左の縦サイド版、B は「MAP 4/10」の最小ピル表示です。</div>
       </div>
 
       <div class="menuRoundHead">第4弾：ビンゴカード</div>
@@ -1233,7 +1243,7 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
       <div class="menuRoundHead">第10弾：10穴クルーン・ピザSTC・3色JPC</div>
       <div class="expGroup" id="lab10Group">
         <div class="menuSubHead">GOAL 10穴クルーン タワー枚数抽選（青100 / 赤500 / 虹7777）</div>
-        <div class="menuHint">すごろく10=GOAL で 10穴クルーンが発動。左サイドのランプ10個（偶数=青／奇数=赤／777=虹・未点灯は青扱い）がそのまま10穴の色に対応し、銀玉が本物の物理で落ちた穴の色でタワー枚数を抽選します（青100枚タワー・赤500枚タワー・虹7777枚の金タワー。大きさは枚数比例）。結果はOKなしで約1.3秒後に自動で盤面へ反映して閉じます（タップで即スキップ）。</div>
+        <div class="menuHint">すごろく10=GOAL で 10穴クルーンが発動。左サイドのランプ10個（偶数=青／奇数=赤／777=虹・未点灯は青扱い）がそのまま10穴の色に対応し、銀玉が本物の物理で落ちた穴の色でタワー枚数を抽選します（青100枚・赤500枚・虹7777枚）。第16弾からGOALボーナスはバラコインを出さず、盤面に実際の大きなタワーを1本立てるだけ（青=青オーラの太い1本塔／赤=赤オーラの4本塔／虹=金色ベースの4段×6本塔＋虹の光粒。押されて手前に倒れた瞬間に枚数を直加算）。結果はOKなしで約1.3秒後に自動で盤面へ反映して閉じます（タップで即スキップ）。</div>
         <div class="menuSubHead">ステーションチャレンジ（C: FT6 ピザ式）</div>
         <div class="menuHint">見た目「C FT6 2段」（第14弾から既定）は、1段目=回転する3色クルーン（RED／BLUE／YELLOW・物理演算）→ 2段目=上に大玉1穴クルーン（斜め3D・物理演算）／下に10分割ピザルーレット（真正面フラット2D）。2段目のマスは JP ／ 20WIN×4 ／ BALL×5 ／ 20WIN×4 で、20WIN に当たるとそのマスだけ 50WIN へ成長（色別保存）。JP・50WIN で対応する3色JPC（下のボタンで即テスト）へ、BALL×5 は金ボール5球。</div>
         <div class="menuChips expChips">
@@ -1248,7 +1258,7 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
         <div class="menuChips expChips">
           <button type="button" id="sevenTestBtn">777（7JP + 超フィーバー）を試す</button>
         </div>
-        <div class="menuHint">第13弾で3色JPCをGOLDルールに統一 — 3色とも2段クルーン（上段3穴：NEXT／100WIN／150WIN → 下段5穴：色JP 2000WIN／JACKPOT／500WIN／300WIN／300WIN）。すべて物理演算・OKボタンなし（約1.3秒で自動クローズ・タップ即スキップ）、NEXT突破の前に約0.8秒のカットイン「NEXT STAGE」。スロットで777が揃うと 7JP を獲得して超フィーバー（95%継続ループ）に突入＋虹ランプ点灯。</div>
+        <div class="menuHint">第13弾で3色JPCをGOLDルールに統一 — 3色とも2段クルーン（上段3穴：NEXT／100WIN／150WIN → 下段5穴：色JP／300WIN／500WIN／300WIN／300WIN）。第16弾から各色JPは1,000スタート＋メダル1枚INごとに+0.01UP（100枚で+1・獲得後は1,000へリセット）、JACKPOT枠は非表示、下段の穴と球は一回り小さく（比率≈0.95）粘る物理に調整。すべて物理演算・OKボタンなし（約1.3秒で自動クローズ・タップ即スキップ）、NEXT突破の前に約0.8秒のカットイン「NEXT STAGE」。スロットで777が揃うと 7JP（1,000スタート）を獲得して超フィーバー（95%継続ループ）に突入＋虹ランプ点灯。</div>
       </div>
     </div>
     <div class="menuRow">
@@ -1331,7 +1341,9 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
         <li><b>第12弾</b> JP体系再設計（7JP 100枚INごと+1・上限7777はスロット777専用／JACKPOT独立枠 100枚INごと+1・上限5000／RED・BLUE・GOLD JP は2000固定）・777は7JP獲得＋超フィーバー（95%継続ループ）・金ボールは右上のサイドレールを転がって右奥へ着地・スロット変動時間（ハズレ約0.8秒／リーチ以上2.8秒）・カットインは透過文字右→左・コンボ削除・すべての配当は物理フィールド払い出し（当時のルール：101枚以上は100枚分1コイン＋超過分50コイン・50コインは盤面ど真ん中。枚数変換は第14弾で変更）・金ボール視認性・物理の前後バランスと左右抑制。</li>
         <li><b>第13弾</b> 金ボール払い出しレールをボールガイド風の金色立体レールに（2本の金パイプ＋半透明金色帯＋金の支柱＋入口カップ＋落ち口リング・待機中も常時描画）／STC 2段目は上=大玉1穴クルーン（斜め3D）・下=10分割ピザルーレット（真正面フラット2D）に入れ替え／3色JPCをGOLDルールに統一（2段クルーン・上段3穴 NEXT／100WIN／150WIN → 下段5穴 色JP／JACKPOT／500WIN／300WIN／300WIN。JACKPOTは3色共通）／場面転換の前に約0.8秒のカットイン（STATION CHALLENGE → RED・BLUE・YELLOW → RED・BLUE・GOLD JPC → NEXT STAGE）。</li>
         <li><b>第14弾</b> GOAL 10穴クルーンの結果反映後（クローズ時）に自動で 0=START へ戻る（+50・周回+1・ランプ消灯で新ラップ。設定のテストボタンから開いた場合は位置を変えない）／ビンゴカードは既定 OFF（未保存の新規状態・データ初期化後も OFF、設定で ON にすれば従来どおり）／サテライト抽選の見た目は既定を C（FT6 2段：3色クルーン→ピザ＋大玉1穴）に変更（A ルーレット・B シンプルも切替可）／配当の枚数変換ルールを変更（49枚以下はすべて1コイン・50枚以上は50コイン優先で 50コイン=floor(n/50)枚＋余りは1コイン。例: 50=50×1、100=50×2、120=50×2+1×20、300=50×6）。</li>
-        <li>各実験機能は ⚙ の「実験スイッチ（第1弾〜第14弾）」で ON/OFF・見た目切替・テストできます。</li>
+        <li><b>第15弾</b> 全クルーンの球サイズを穴サイズへ一致（球を大きく。R_BALL/R_HOLE ≈ 0.95）／入賞瞬間の球と穴の位置ズレを修正（落下開始から穴中心へ吸い込む）／球大化に伴う粘りを初速で補償。</li>
+        <li><b>第16弾</b> GOALボーナス（10穴クルーン）はバラコインの払い出しを廃止し、盤面に実際の大きなタワーを1本立てるだけに（青100＝青オーラの太い1本塔、赤500＝赤オーラの4本塔、虹7777＝金色ベースの4段×6本塔＋虹の光粒。押されて手前に倒れた瞬間に枚数を直加算）／すごろくSTART通過の +50 ボーナスを廃止（0=START・周回+1・ランプ消灯は維持）／3色JPCは穴と球を一回り小さく（上段 R_HOLE 0.088・下段 0.084）して粘る物理に調整、下段5穴の JACKPOT を 300WIN に差替え／RED・BLUE・GOLD JP は1,000スタート＋1枚INごとに+0.01UP（上限5,000・獲得後1,000へリセット）、7JPは1,000スタート、JACKPOT表示はHUDから非表示／オーバーレイを閉じたあとに画面が約1cm上へズレて残る問題を修正（html/body の overflow・スクロールリセット・resize・STC2段目のキャンバスを小さめに）。</li>
+        <li>各実験機能は ⚙ の「実験スイッチ（第1弾〜第16弾）」で ON/OFF・見た目切替・テストできます。</li>
       </ul>
     </div>
 
@@ -1346,7 +1358,7 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
 
 <!-- サテライト抽選（ボールステップ 3/3 で自動発動・Canvas 2D ルーレット） -->
 <div class="satOverlay" id="satOverlay" hidden>
-  <div class="satCard" role="dialog" aria-modal="true" aria-labelledby="satTitle">
+  <div class="satCard" id="satCard" role="dialog" aria-modal="true" aria-labelledby="satTitle">
     <div class="satTitle" id="satTitle">SATELLITE CHANCE</div>
     <div class="satSub" id="satSub">ボールステップ 3/3 達成で発動！</div>
     <div class="cruhnStage" id="cruhnStage" hidden>STAGE 1 / 2</div>
@@ -3181,7 +3193,8 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
       }
       var baseH = E.lowerSurface(t.y);
       var q0 = proj(t.x, t.y, baseH, _q);
-      var baseRx = CFG.TOWER_R * view.K * q0.invz;
+      var radK = t.goal ? ((t.rad || CFG.TOWER_R) / CFG.TOWER_R) : 1;   // 第16弾: GOALタワーは土台のオーラ・影・リングも大きく
+      var baseRx = CFG.TOWER_R * view.K * q0.invz * radK;
       if (baseRx < 1.2) continue;
       ctx.globalAlpha = alpha;
       // 足元のオーラ（ティア色）
@@ -3204,7 +3217,39 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
       var rows = CFG.TOWER_STACK_ROWS;   // 1スタック = 15枚分
       var step = CFG.TOWER_LAYER_H;
       var j, a, ox, oy, tierBase, topH;
-      if (t.color === 'red') {
+      if (t.goal) {
+        // 第16弾: GOALボーナスの実タワー（青100・赤500・虹7777）。通常タワーより大きく、画面上端に収まるよう高さを自動フィット
+        var gRows = t.rows || CFG.GOAL_TOWER_BLUE.rows;
+        var gPer = t.per || 1, gTiers = t.tiers || 1, gRing = t.ring || 0;
+        var gScale = t.scale || 1;
+        var gStep = CFG.TOWER_LAYER_H * (t.stepK || 0.6);
+        var gGap = 0.016;
+        var gNomH = gTiers * (gRows * gStep + gGap);
+        var gLift = view.KLIFT * q0.invz;
+        var gTagHalf = Math.max(8, CFG.R * 1.15 * view.K * q0.invz * 0.74) * 0.66;
+        var gFit = Math.min(1, Math.max(0.32, (q0.sy / gLift - 0.05 - (gTagHalf * 2.25 + 10) / gLift) / gNomH));
+        gStep *= gFit; gGap *= gFit;
+        if (t.rainbow) {
+          var rbC = ['rgba(255,90,90,0.42)', 'rgba(255,216,74,0.42)', 'rgba(109,255,138,0.42)', 'rgba(88,200,255,0.42)', 'rgba(182,140,255,0.42)'];
+          for (var rbi = 0; rbi < rbC.length; rbi++) {
+            ctx.beginPath();
+            ctx.ellipse(q0.sx, q0.sy + baseRx * (0.10 + 0.045 * rbi), baseRx * (1.75 - rbi * 0.18), baseRx * (0.78 - rbi * 0.08), 0, 0, Math.PI * 2);
+            ctx.strokeStyle = rbC[rbi]; ctx.lineWidth = Math.max(1.2, baseRx * 0.11); ctx.stroke();
+          }
+        }
+        for (var gi = 0; gi < gTiers; gi++) {
+          var gTierH = gRows * gStep + gGap;
+          var gTierBase = baseH + gi * gTierH;
+          var gTierBaseFlat = baseH + (gTierBase - baseH) * (1 - flat);
+          for (j = 0; j < gPer; j++) {
+            var ga = (Math.PI * 2 / gPer) * j + (gi ? Math.PI / gPer : 0);
+            ox = gPer > 1 ? Math.cos(ga) * gRing : 0;
+            oy = gPer > 1 ? Math.sin(ga) * gRing : 0;
+            drawTowerStack(gTierBaseFlat, t.x + ox + lean * (0.30 + 0.22 * gi), t.y + oy + drop, gRows, gStep, gScale, lean * 0.5, spill * (0.6 + 0.4 * gi), flat);
+          }
+        }
+        topH = gTiers * (gRows * gStep + gGap);
+      } else if (t.color === 'red') {
         // 赤（200枚）：15枚分タワー4本を2×2の四角形にまとめる（金コインの塔）
         step = CFG.TOWER_LAYER_H * 0.86;
         a = 0.045;
@@ -3301,119 +3346,37 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
         ctx.fillText(label, tq.sx, tagY + fs * 0.04);
         ctx.globalAlpha = alpha;
       }
+      if (t.goal && t.rainbow && flat < 0.5) {
+        // 第16弾: 虹7777のおまけ — タワーの周りをきらめく虹色の光粒
+        var gnow = st.time || 0;
+        var glift2 = topH * view.KLIFT * q0.invz * (1 - flat);
+        for (var sp = 0; sp < 14; sp++) {
+          var sa = sp * 0.52 + gnow * 1.35;
+          var sr = baseRx * (0.85 + 0.55 * (sp % 3));
+          var sx2 = q0.sx + Math.cos(sa) * sr;
+          var sy2 = q0.sy - glift2 * (0.25 + 0.5 * ((sp % 4) / 3)) + Math.sin(sa) * sr * 0.38;
+          ctx.globalAlpha = alpha * (0.45 + 0.5 * Math.abs(Math.sin(gnow * 4.2 + sp)));
+          ctx.beginPath(); ctx.arc(sx2, sy2, Math.max(1.2, baseRx * 0.11), 0, Math.PI * 2);
+          ctx.fillStyle = ['#ff8a8a', '#ffe07a', '#9dffb0', '#8fd6ff', '#d0b0ff'][sp % 5]; ctx.fill();
+        }
+      }
       ctx.globalAlpha = 1;
     }
   }
 
   // ============================================================
-  // 第10弾: GOAL 10穴クルーン当選タワー演出（盤面にドーンと登場。枚数比例の大きさ）
-  //   青=100枚（青コイン・小）／赤=500枚（赤コイン・2×2の4本塔）／虹=7777枚（金コイン＋虹の微光・3段12本）
-  //   即時に持ちメダルへ加算（applyCruhnResult）＋盤面タワーを約3.2秒表示してフェード
+  // 第16弾: GOAL 10穴クルーンのタワー（盤面に立つ実タワー）
+  //   青=100 / 赤=500 / 虹=7777（金ベース＋虹の豪光）を E.spawnGoalTower で盤面に1本立てる。
+  //   バラコインの払い出しは無し（第16弾で撤去）。押し出し・倒壊・崩れた瞬間の加算は既存のタワー処理のまま。
   // ============================================================
-  var goalTower = null;
-  var GOAL_TOWER_STYLES = {
-    blue: { top: '#b8ecff', mid: '#48bdf2', side: '#155f8a', side2: '#7fd6ff', edge: '#e8faff', groove: '#0b4064', rim: '#bfefff', shine: 'rgba(255,255,255,0.88)',
-            aura: 'rgba(60,180,255,0.38)', edgeRing: '#63b9ff', tagBg: '#0e3f72', tagEdge: '#bfe9ff', tagText: '#eafaff' },
-    red: { top: '#ffb0a0', mid: '#ee5538', side: '#7a120c', side2: '#ff9a80', edge: '#ffe8dc', groove: '#4a0806', rim: '#ffd0bc', shine: 'rgba(255,255,255,0.88)',
-           aura: 'rgba(255,80,50,0.40)', edgeRing: '#ff6259', tagBg: '#7a1410', tagEdge: '#ffd0c0', tagText: '#fff6ee' },
-    gold: { top: '#fff0a8', mid: '#ffc62a', side: '#7a4a00', side2: '#ffe98a', edge: '#fffbe0', groove: '#4a2a00', rim: '#fff6c9', shine: 'rgba(255,255,255,0.95)',
-            aura: 'rgba(255,210,80,0.55)', edgeRing: '#ffe55c', tagBg: '#5a3600', tagEdge: '#fffbe0', tagText: '#fffbe0' }
-  };
-  function goalTowerSpec(color) {
-    if (color === 'red') return { color: 'red', value: 500, rows: 14, per: 4, tiers: 1, ring: 0.062, scale: 0.78, stepK: 0.86, label: '500' };
-    if (color === 'rainbow') return { color: 'gold', value: 7777, rows: 20, per: 6, tiers: 3, ring: 0.105, scale: 0.70, stepK: 0.50, label: '7777' };
-    return { color: 'blue', value: 100, rows: 10, per: 1, tiers: 1, ring: 0, scale: 0.86, stepK: 0.90, label: '100' };
-  }
   function goalTowerStart(color, value, hole) {
-    var spec = goalTowerSpec(color);
-    spec.t = 0; spec.dur = 3.2; spec.hole = (hole === undefined ? -1 : hole);
-    spec.x = 0; spec.y = 1.02;
-    goalTower = spec;
-    // 検証・観測用（描画には影響しない）
-    if (cruhnCanvas) cruhnCanvas.__goalTower = { color: spec.color, value: spec.value, rows: spec.rows, per: spec.per, tiers: spec.tiers, scale: spec.scale, t: 0 };
-  }
-  function updateGoalTower(dt) {
-    if (!goalTower) return;
-    goalTower.t += dt;
-    if (cruhnCanvas && cruhnCanvas.__goalTower) cruhnCanvas.__goalTower.t = Math.round(goalTower.t * 1000) / 1000;
-    if (goalTower.t >= goalTower.dur) {
-      goalTower = null;
-      if (cruhnCanvas) cruhnCanvas.__goalTower = null;
+    var t = E.spawnGoalTower(state, color, value);
+    if (t && cruhnCanvas) {
+      cruhnCanvas.__goalTower = { color: t.color, value: t.value, rows: t.rows, per: t.per, tiers: t.tiers,
+        scale: t.scale, rad: t.rad, footR: t.footR, rainbow: !!t.rainbow, real: true, towerId: t.id,
+        hole: (hole === undefined ? -1 : hole), t: 0 };
     }
-  }
-  function drawGoalTower() {
-    var gt = goalTower;
-    if (!gt) return;
-    var st = GOAL_TOWER_STYLES[gt.color] || GOAL_TOWER_STYLES.blue;
-    var kIn = Math.min(1, gt.t / 0.28);
-    var kOut = Math.max(0, Math.min(1, (gt.dur - gt.t) / 0.55));
-    var alpha = Math.min(1, kIn * 1.4) * kOut;
-    if (alpha <= 0.02) return;
-    var baseH = E.lowerSurface(gt.y);
-    var q0 = proj(gt.x, gt.y, baseH, _q);
-    var baseRx = CFG.TOWER_R * view.K * q0.invz * (gt.color === 'gold' ? 1.5 : 1.0);
-    if (baseRx < 1.2) return;
-    ctx.save();
-    ctx.beginPath();
-    ctx.ellipse(q0.sx, q0.sy + baseRx * 0.08, baseRx * 2.1, baseRx * 0.95, 0, 0, Math.PI * 2);
-    ctx.fillStyle = st.aura; ctx.fill();
-    if (gt.color === 'gold') {
-      var rb = ['rgba(255,90,90,0.35)', 'rgba(255,216,74,0.35)', 'rgba(109,255,138,0.35)', 'rgba(88,200,255,0.35)', 'rgba(182,140,255,0.35)'];
-      for (var rbi = 0; rbi < rb.length; rbi++) {
-        ctx.beginPath();
-        ctx.ellipse(q0.sx, q0.sy + baseRx * (0.08 + 0.035 * rbi), baseRx * (2.1 - rbi * 0.22), baseRx * (0.95 - rbi * 0.10), 0, 0, Math.PI * 2);
-        ctx.strokeStyle = rb[rbi]; ctx.lineWidth = Math.max(1.2, baseRx * 0.10); ctx.stroke();
-      }
-    }
-    ctx.beginPath();
-    ctx.ellipse(q0.sx, q0.sy + baseRx * 0.10, baseRx * 1.25, baseRx * 0.48, 0, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(0,0,0,0.34)'; ctx.fill();
-    ctx.beginPath();
-    ctx.ellipse(q0.sx, q0.sy + baseRx * 0.06, baseRx * 1.28, baseRx * 0.52, 0, 0, Math.PI * 2);
-    ctx.strokeStyle = st.edgeRing; ctx.lineWidth = Math.max(1.3, baseRx * 0.17); ctx.stroke();
-    var rows = gt.rows, per = gt.per, tiers = gt.tiers;
-    var step = CFG.TOWER_LAYER_H * gt.stepK;
-    var ringR = gt.ring;
-    var grow = 0.55 + 0.45 * kIn;
-    var j, ti;
-    for (ti = 0; ti < tiers; ti++) {
-      var tierBase = baseH + ti * (rows * step + 0.018);
-      for (j = 0; j < per; j++) {
-        var ang = (Math.PI * 2 / per) * j + (ti ? Math.PI / per : 0);
-        var ox = per > 1 ? Math.cos(ang) * ringR : 0;
-        var oy = per > 1 ? Math.sin(ang) * ringR : 0;
-        drawTowerStack(tierBase, gt.x + ox, gt.y + oy, rows, step, gt.scale * grow, 0, 0, 0, st);
-      }
-    }
-    var topH = tiers * (rows * step + 0.018);
-    var tq = proj(gt.x, gt.y, baseH + topH + 0.012, _q);
-    var trx = CFG.R * 1.15 * view.K * tq.invz;
-    if (trx >= 6) {
-      var label = String(gt.value);
-      var fs = Math.max(9, trx * (gt.color === 'gold' ? 0.85 : 0.62));
-      var halfW = Math.max(fs * 1.15, label.length * fs * 0.34 + fs * 0.5);
-      var halfH = fs * 0.68;
-      var tagY = tq.sy - halfH * 1.15;
-      ctx.globalAlpha = alpha;
-      ctx.beginPath(); ctx.ellipse(tq.sx, tagY, halfW, halfH, 0, 0, Math.PI * 2);
-      ctx.fillStyle = st.tagBg; ctx.fill();
-      ctx.strokeStyle = st.tagEdge; ctx.lineWidth = Math.max(1.0, fs * 0.11); ctx.stroke();
-      ctx.font = '700 ' + fs.toFixed(1) + 'px "Barlow Condensed", "Pretendard", sans-serif';
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillStyle = st.tagText; ctx.fillText(label, tq.sx, tagY + fs * 0.04);
-    }
-    if (gt.color === 'gold') {
-      for (var sp = 0; sp < 10; sp++) {
-        var sa = sp * 0.63 + gt.t * 1.4;
-        var sr = baseRx * (0.9 + 0.5 * (sp % 3));
-        var sx2 = q0.sx + Math.cos(sa) * sr, sy2 = q0.sy - baseRx * (0.8 + 0.7 * (sp % 4)) + Math.sin(sa) * sr * 0.45;
-        ctx.globalAlpha = alpha * (0.45 + 0.35 * Math.abs(Math.sin(gt.t * 5 + sp)));
-        ctx.beginPath(); ctx.arc(sx2, sy2, Math.max(1.2, baseRx * 0.10), 0, Math.PI * 2);
-        ctx.fillStyle = ['#ff8a8a', '#ffe07a', '#9dffb0', '#8fd6ff', '#d0b0ff'][sp % 5]; ctx.fill();
-      }
-    }
-    ctx.restore();
-    ctx.globalAlpha = 1;
+    return t;
   }
 
   // 第13弾: 金ボール払い出しレール（画面右上のカーブしたサイドレールの描き直し）
@@ -3593,7 +3556,6 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
     drawCoins(state, 'c50');
     drawCoins(state, 'ball');
     drawTowers(state);
-    drawGoalTower();   // 第10弾: GOAL 10穴クルーンのタワー演出
     drawGoldBallBeacons(state);   // 第12弾: タワー越しでも金ボールの位置が分かるうっすら透過リング
     drawBallGuideFence();
     drawGlass();
@@ -3949,6 +3911,7 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
     menuOverlay.hidden = true;
     menuBtn.setAttribute('aria-expanded', 'false');
     setResetStep(0);   // 閉じたら確認ステップを初期状態に戻す
+    resetOverlayScroll();   // 第16弾: 閉じたあとの画面ズレ・スクロール残りを戻す
   }
   menuBtn.addEventListener('click', function () {
     if (menuOverlay.hidden) openMenu(); else closeMenu();
@@ -4033,9 +3996,9 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
     cruhnGScale = 1.00; cruhnElev = 42; satSpeedScale = 1.00;   // 第6弾も初期値（物理つまみ 1.00 / 42° / 1.00）へ
     if (cruhn.cam) cruhnSetCam();
     cruhn.bgKey = '';
-    // 第10弾: 3色JPC・GOALタワー演出も消す
+    // 第16弾: 3色JPC・GOALタワー演出も消す
     cruhn.def10 = null;
-    goalTower = null;
+    if (cruhnCanvas) cruhnCanvas.__goalTower = null;
     stcBoards = stcBoardsDefault();   // 第11弾: STC 2段目盤面も初期状態へ
     stcReset();
     jpcQueue.length = 0; jpcQueueDelay = 0; jpcCurrent = null;
@@ -4202,6 +4165,25 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
   };
 
   var satOverlay = document.getElementById('satOverlay');
+  var satCardEl = document.getElementById('satCard');
+  // 第16弾: オーバーレイを閉じたあとに画面が約1cm上へズレて残る問題への対処
+  //   iPhone Safari / WKWebView でスクロールの引っ張りが残る＋盤面 resize が呼ばれないのが原因。
+  //   閉じた直後にスクロール位置を 0 へ戻し、次の frame で scrollTo(0,0) と resize() をやり直す。
+  function resetOverlayScroll() {
+    try {
+      if (typeof window.scrollTo === 'function') window.scrollTo(0, 0);
+      if (document.documentElement) document.documentElement.scrollTop = 0;
+      if (document.body) document.body.scrollTop = 0;
+    } catch (e) {}
+    if (typeof requestAnimationFrame === 'function') {
+      requestAnimationFrame(function () {
+        try {
+          if (typeof window.scrollTo === 'function') window.scrollTo(0, 0);
+          resize();
+        } catch (e) {}
+      });
+    }
+  }
   var satCanvas = document.getElementById('satCanvas');
   var satCtx = satCanvas.getContext('2d');
   var satSimple = document.getElementById('satSimple');
@@ -4588,6 +4570,7 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
   function openSatellite(fromMenu, fromSugo, fromBingo) {
     if (sat.active) return;
     satPendingT = 0; satPendingArgs = null;   // 第13弾: 待ちが残っていればこの開始が引き継ぐ
+    if (satCardEl && satCardEl.classList) satCardEl.classList.remove('stc2');   // 第16弾: STC2段目用の小キャンバスを解除
     if (menuOverlay && !menuOverlay.hidden) closeMenu();
     aim.active = false;
     if (ballStep >= 3) ballStep = 0;
@@ -4872,6 +4855,7 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
     if (goal10Back) sugorokuReturnToStart();   // 第14弾: GOAL抽選後に START へ戻す
     updateStepUi();
     satSyncPhase();
+    resetOverlayScroll();   // 第16弾: 閉じたあとの画面ズレ・スクロール残りを戻す
   }
 
   satOkBtn.addEventListener('click', function () { audioUnlock(); closeSatellite(); });
@@ -5655,6 +5639,11 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
     if (satCanvas.classList) {
       if (stage === 2) satCanvas.classList.remove('ftRoul');   // 2段目ルーレットは正方形キャンバスで真正面に描く
       else satCanvas.classList.add('ftRoul');                  // 1段目バナーは 3:2 の横長
+    }
+    // 第16弾: 2段目は正方形キャンバス2枚が縦に並ぶので、カードの縦幅を抑えるクラスを付ける
+    if (satCardEl && satCardEl.classList) {
+      if (stage === 2) satCardEl.classList.add('stc2');
+      else satCardEl.classList.remove('stc2');
     }
   }
   function stcResize() {
@@ -6793,6 +6782,7 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
     sat.ftShow = false;
     sat.pizza = false;
     satCanvas.classList.remove('ftRoul');
+    if (satCardEl && satCardEl.classList) satCardEl.classList.remove('stc2');   // 第16弾: STC2段目用の小キャンバスを解除
     satCanvas.hidden = true;
     satSimple.hidden = true;
     satJpEl.hidden = true;
@@ -6949,6 +6939,7 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
     sat.autoT = 0;
     sat.ftShow = false;
     satCanvas.classList.remove('ftRoul');
+    if (satCardEl && satCardEl.classList) satCardEl.classList.remove('stc2');   // 第16弾: STC2段目用の小キャンバスを解除
     satCanvas.hidden = true;
     satSimple.hidden = true;
     satJpEl.hidden = true;
@@ -7062,7 +7053,7 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
     if (r.goal10) {
       var gcol = (r.color === 'red' || r.color === 'rainbow') ? r.color : 'blue';
       var gval = r.value || GOAL10_VALUES[gcol];
-      E.enqueueFieldPayout(state, gval);
+      // 第16弾: GOALボーナスはバラコイン払い出しなし（盤面に実タワーを1本立てるだけ。崩れた瞬間に価値ぶん加算）
       goalTowerStart(gcol, gval, r.hole);
       saveSoon();
       return '10-HOLE ' + fmt(gval) + 'WIN';
@@ -7285,11 +7276,10 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
     var passed = 0, goalHit = false, lampsTouched = false;
     for (var i = 0; i < steps; i++) {
       if (sugorokuPos >= SUGOROKU_GOAL) {
-        // GOAL の次は新しい周回へ: 0=START を通過して +50・周回+1・ランプ配列はリセット
+        // GOAL の次は新しい周回へ: 0=START を通過して周回+1・ランプ配列はリセット（第16弾: 通過ボーナスは廃止）
         sugorokuPos = 0;
         sugorokuLaps += 1;
         passed += 1;
-        E.enqueueFieldPayout(state, SUGO_PASS_BONUS);      // START 通過ボーナス +50（第12弾: 物理フィールド払い出し）
         for (var li = 0; li < SUGOROKU_LAMP_N; li++) sugorokuLamps[li] = null;
         lampsTouched = true;
       } else {
@@ -7308,7 +7298,7 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
     var msg = '';
     if (goalHit) msg = applySugorokuLanding(SUGOROKU_GOAL);
     if (passed > 0) {
-      var passMsg = '+' + SUGO_PASS_BONUS + '通過(' + sugorokuLaps + '周)!';
+      var passMsg = '(' + sugorokuLaps + '周)';   // 第16弾: 通過ボーナス表記を削除
       msg = msg ? (passMsg + ' ' + msg) : passMsg;
     }
     if (msg) showSugoToast('SUGOROKU: ' + msg);
@@ -7325,9 +7315,9 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
     lsSet(K.sugorokuPos, sugorokuPos);
     lsSet(K.sugorokuLaps, sugorokuLaps);
     sugoSaveLamps();
-    E.enqueueFieldPayout(state, SUGO_PASS_BONUS);
+    // 第16弾: START通過ボーナス（通過時のメダル払い出し）は廃止
     updateSugorokuUi(true);
-    showSugoToast('SUGOROKU: +' + SUGO_PASS_BONUS + '通過(' + sugorokuLaps + '周)! START');
+    showSugoToast('SUGOROKU: ' + sugorokuLaps + '周 START');
   }
 
   function setSugorokuOn(v) {
@@ -8058,6 +8048,7 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
       if (got.msg) { slotMsg.textContent = got.msg; slotMsg.className = 'slotMsg big'; }
       saveSoon();
       updateDom();
+      resetOverlayScroll();   // 第16弾: JPC を閉じたあとの画面ズレ・スクロール残りを戻す
       return got.msg;
     }
   };
@@ -8299,7 +8290,6 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
     drainEvents(dt);
     updateSatPending(dt);   // 第13弾: 3球目のあとの STC 開始待ち（約0.8秒のカットイン）
     updateCutin(dt);        // 第5弾→第12弾: カットインの残り時間
-    updateGoalTower(dt);    // 第10弾: GOAL 10穴クルーンのタワー演出タイマー
     updateReels(dt);
     updateDom();
     render();
