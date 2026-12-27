@@ -5289,7 +5289,8 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
   // ============================================================
   var STC1_PHYS = {
     // 第14弾: 球を粘らせる調整 — G 0.8倍・空気減衰と転がり摩擦 0.6倍・初速を少し上げる・安全上限を余裕ありへ
-    G: 28.8, RS: 2.0, R_WALL: 1.0, RB: 0.07, E_WALL: 0.42, K_AIR: 0.18, MU_ROLL: 0.0048,
+    // 第15弾: 球半径 RB を穴半径 R_HOLE(0.11) に一致させる（0.07→0.105・見た目も穴とほぼ同じ大きさ）
+    G: 28.8, RS: 2.0, R_WALL: 1.0, RB: 0.105, E_WALL: 0.42, K_AIR: 0.18, MU_ROLL: 0.0048,
     H: 1 / 180, FALL_DEPTH: 0.16, G_FALL: 22,
     V0F: 0.78, V0R: 0.26, MAXT: 24,
     STALL_V: 0.35, STALL_T: 0.40, JITTER: 10.0, STALL_BURST: 1.5,
@@ -5304,7 +5305,8 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
   ];
   var STC2_PHYS = {
     // 第14弾: 球を粘らせる調整（G 0.8倍・K_AIR/MU_ROLL 0.6倍・V0F 少し上げ）＋真正面ルーレット回転を 0.6倍にゆっくり（W0L 2.0→1.2 / W0H 1.8→1.1）
-    G: 28.8, RS: 1.8, R_WALL: 1.0, RB: 0.10, E_WALL: 0.42, K_AIR: 0.24, MU_ROLL: 0.0048,
+    // 第15弾: 球半径 RB を穴半径 R_HOLE(0.11) に一致（0.10→0.105）
+    G: 28.8, RS: 1.8, R_WALL: 1.0, RB: 0.105, E_WALL: 0.42, K_AIR: 0.24, MU_ROLL: 0.0048,
     H: 1 / 180, FALL_DEPTH: 0.22, G_FALL: 22,
     V0F: 0.70, V0R: 0.22, MAXT: 24,
     STALL_V: 0.10, STALL_T: 0.5, JITTER: 12.0, STALL_BURST: 1.5,
@@ -5379,8 +5381,12 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
     var r = Math.sqrt(x * x + y * y); if (r < 1e-6) r = 1e-6;
     var i, d;
     if (p.fallT > 0) {
-      var fd = Math.exp(-18 * h); vx *= fd; vy *= fd;
-      x += vx * h; y += vy * h;
+      // 第15弾: 入賞した瞬間から回転中の穴の中心へ吸い込む（球半径≈穴半径なので穴の端で落ちて見えるのを防ぐ）
+      var hf1 = holes[p.hole >= 0 ? p.hole : 0];
+      var ck1 = 1 - Math.exp(-90 * h), fd1 = Math.exp(-25 * h);
+      vx *= fd1; vy *= fd1;
+      x += (hf1.x - x) * ck1;
+      y += (hf1.y - y) * ck1;
     } else {
       var gz = stc1Slope(r);
       var ax = -P.G * gz * (x / r), ay = -P.G * gz * (y / r);
@@ -5425,9 +5431,10 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
       if (d < dn) { dn = d; di = i; }
     }
     if (dn < P.R_HOLE) {
+      if (p.fallT === 0) p.hole = di;   // 第15弾: 落下開始時に穴を記録
       p.fallT += h; p.drop = 0.5 * P.G_FALL * p.fallT * p.fallT;
       if (p.drop > P.FALL_DEPTH) { p.done = true; p.hole = di; }
-    } else { p.fallT = 0; p.drop = 0; }
+    } else { p.fallT = 0; p.drop = 0; p.hole = -1; }
     if (!p.done && p.t >= P.MAXT) {
       var ja2 = Math.random() * Math.PI * 2;
       p.vx += Math.cos(ja2) * 1.1; p.vy += Math.sin(ja2) * 1.1; p.jitter += 1; stc.timeouts += 1;
@@ -5462,8 +5469,11 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
   function stc1Resolve(idx) {
     var h = STC1_HOLES[idx] || STC1_HOLES[0];
     var p1 = stc.s1;
+    var hp1 = stc1HolePos(idx);
+    var g1 = p1 ? Math.sqrt((p1.x - hp1.x) * (p1.x - hp1.x) + (p1.y - hp1.y) * (p1.y - hp1.y)) : 0;
     cruhnCanvas.__stc1 = { hole: idx, color: h.key, t: p1 ? Math.round(p1.t * 1000) / 1000 : 0,
                            timeouts: stc.timeouts, jitter: p1 ? p1.jitter : 0, steps: p1 ? p1.steps : 0,
+                           gap: Math.round(g1 * 1e4) / 1e4,   // 第15弾: 入賞確定時の穴中心との距離
                            done: true };
     stc.color = h.key;
     stc.landT = 0;
@@ -5503,8 +5513,11 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
     var x = p.x, y = p.y, vx = p.vx, vy = p.vy;
     var r = Math.sqrt(x * x + y * y); if (r < 1e-9) r = 1e-9;
     if (p.fallT > 0) {
-      var fd = Math.exp(-18 * h); vx *= fd; vy *= fd;
-      x += vx * h; y += vy * h;
+      // 第15弾: 入賞した瞬間から中心の穴へ吸い込む（球半径≈穴半径なので穴の端で落ちて見えるのを防ぐ）
+      var ck2 = 1 - Math.exp(-90 * h), fd2 = Math.exp(-25 * h);
+      vx *= fd2; vy *= fd2;
+      x -= x * ck2;
+      y -= y * ck2;
     } else {
       var gz = stc2Slope(r);
       var ax = -P.G * gz * (x / r), ay = -P.G * gz * (y / r);
@@ -5879,13 +5892,13 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
     G: 28.8,          // 重力スケール（R/s^2）。勾配×G が加速度（第14弾: 36→28.8＝0.8倍で粘りを出す）
     RS: 2.0,          // すり鉢の球面半径（z_bowl = RS - sqrt(RS^2 - r^2)）
     R_WALL: 1.0,      // 外周リム壁の半径（玉の中心は R_WALL - RB まで）
-    RB: 0.05,         // 玉の半径
+    RB: 0.105,        // 玉の半径（第15弾: 既定値。各クルーン定義の R_BALL が優先・穴半径へ一致）
     E_WALL: 0.42,     // 外周リム壁の反発係数
     K_AIR: 0.19,      // 空気・転がり減衰（指数 1/s）（第14弾: 0.32→0.19＝約0.6倍）
     MU_ROLL: 0.0048,  // 転がり摩擦（×G の一定減衰）（第14弾: 0.008→0.0048＝0.6倍）
     H: 1 / 180,       // 物理の固定ステップ（秒）
     FALL_DEPTH: 0.09, // 開口内でこれだけ沈んだら確定
-    V0F: 0.78, V0R: 0.26,  // 初速 = 周回速度 × (V0F + rand*V0R)（第14弾: V0F 0.72→0.78 で縁を長く回る）
+    V0F: 1.05, V0R: 0.26,  // 初速 = 周回速度 × (V0F + rand*V0R)（第14弾: V0F 0.72→0.78 で縁を長く回る。第15弾: 球が大きくなり周回半径が縮んだため 0.78→1.05 で粘りを補償）
     MAXT: 24,         // 安全上限（第14弾: 22→24。通常は数秒で落ちる）
     STALL_V: 0.10, STALL_T: 0.5, JITTER: 12.0, STALL_BURST: 1.5,  // 停滞時のみ等方ランダム揺らぎ（特定の穴へ寄せない）— 第7弾修正: 穴が外周寄りになり縁の溝で玉が止まるため微振動を強めに・一拍続ける
     Z_RIM: 0.40, R_RIM: 1.07, R_BASE: 1.13, Z_BASE: 0.0,
@@ -5901,7 +5914,8 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
   var CRUHN_STAGE1 = {
     label: '2段クルーン 上段（3穴）',
     // 第7弾修正: 穴同士が物理的にも視覚的にも重ならない間隔へ（3穴: 隣接中心 2*0.40*sin60°=0.693 > 2*R_PIT=0.50）
-    dist: 0.40, R_HOLE: 0.115, R_PIT: 0.25, D: 0.10, lblR: 0.74,
+    // 第15弾: R_BALL 0.110 ＝ R_HOLE 0.115 にほぼ一致（旧 RB 0.05 の約2.2倍）
+    dist: 0.40, R_HOLE: 0.115, R_BALL: 0.110, R_PIT: 0.25, D: 0.10, lblR: 0.74,
     holes: [
       { key: 'next', l1: 'NEXT', l2: '', ang: -90, col: '#ffd84a', dark: '#7a4a00' },
       { key: 'p150', l1: '150WIN', l2: '', ang: 150, col: '#ff6259', dark: '#7a0e0c' },
@@ -5914,7 +5928,8 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
     '3': {
       label: '3穴クルーン',
       // 第7弾修正: 3穴 dist=0.40（隣接中心 0.693 > 2*R_PIT=0.50・間に尾根が見える）
-      dist: 0.40, R_HOLE: 0.115, R_PIT: 0.25, D: 0.10, lblR: 0.74,
+      // 第15弾: R_BALL 0.110 ＝ R_HOLE 0.115
+      dist: 0.40, R_HOLE: 0.115, R_BALL: 0.110, R_PIT: 0.25, D: 0.10, lblR: 0.74,
       holes: [
         { key: 'jp',   l1: 'JACKPOT', l2: '', ang: -90, col: '#ffd84a', dark: '#7a4a00' },
         { key: 'p500', l1: '500WIN', l2: '',     ang: 150, col: '#ff6259', dark: '#7a0e0c' },
@@ -5924,7 +5939,8 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
     '5': {
       label: '5穴クルーン',
       // 第7弾修正: 5穴 dist=0.48（隣接中心 2*0.48*sin36°=0.564 > 2*R_PIT=0.42・全5穴が独立）
-      dist: 0.48, R_HOLE: 0.11, R_PIT: 0.21, D: 0.10, lblR: 0.78,
+      // 第15弾: R_BALL 0.105 ＝ R_HOLE 0.11
+      dist: 0.48, R_HOLE: 0.11, R_BALL: 0.105, R_PIT: 0.21, D: 0.10, lblR: 0.78,
       holes: [
         { key: 'jp',    l1: 'JACKPOT', l2: '',     ang: -90, col: '#ffd84a', dark: '#7a4a00' },
         { key: 'p500',  l1: '500WIN',  l2: '',     ang: -18, col: '#ffa24a', dark: '#7a3a08' },
@@ -5951,9 +5967,9 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
   //   chaos  : 3球＋揺らぎ＋縁リップ強めの全部盛り
   var CRUHN_MOTIONS = {
     std:    { label: '標準（1球）',            n: 1, wobble: 0,     lip: 0,    dAng: 0,    delays: [0] },
-    multi:  { label: 'マルチボール（3球）',    n: 3, wobble: 0,     lip: 0,    dAng: 0.16, delays: [0, 0.16, 0.32] },
+    multi:  { label: 'マルチボール（3球）',    n: 3, wobble: 0,     lip: 0,    dAng: 0.26, delays: [0, 0.16, 0.32] },   // 第15弾: 球が大きくなり dAng 0.16→0.26（投入時の玉同士の重なり防止）
     wobble: { label: '揺らぎ＋縁リップ強め（1球）', n: 1, wobble: 0.055, lip: 0.30, dAng: 0, delays: [0] },
-    chaos:  { label: 'カオス（3球＋揺らぎ）',  n: 3, wobble: 0.055, lip: 0.30, dAng: 0.16, delays: [0, 0.16, 0.32] }
+    chaos:  { label: 'カオス（3球＋揺らぎ）',  n: 3, wobble: 0.055, lip: 0.30, dAng: 0.26, delays: [0, 0.16, 0.32] }
   };
   function cruhnMotionDef() { return cruhn.def10 ? CRUHN_MOTIONS.std : (CRUHN_MOTIONS[cruhnMotion] || CRUHN_MOTIONS.std); }
 
@@ -5998,6 +6014,8 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
     }
     return arr;
   }
+  // 第15弾: そのクルーン定義の球半径（R_BALL。未定義なら CRUHN_PHYS.RB）
+  function cruhnBallR(def) { return (def && def.R_BALL) || CRUHN_PHYS.RB; }
   function cruhnBowlZ(r) {
     var RS = CRUHN_PHYS.RS;
     if (r > RS * 0.999) r = RS * 0.999;
@@ -6078,14 +6096,15 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
     var P = CRUHN_PHYS, def = cruhnModeDef();
     var holes = cruhnHoles(def);
     var mot = cruhnMotionDef();
-    var r0 = P.R_WALL - P.RB - 0.01;
+    var r0 = P.R_WALL - cruhnBallR(def) - 0.01;
     var vc = Math.sqrt(P.G * cruhnGScale * cruhnBowlSlope(r0) * r0);   // 第6弾: 実効重力 = P.G × cruhnGScale（1.00 で従来と完全一致）
     var balls = [], bi;
     for (bi = 0; bi < mot.n; bi++) {
       var th = Math.random() * Math.PI * 2;
       if (bi > 0 && mot.dAng) th = (th + bi * mot.dAng) % (Math.PI * 2);   // 第7弾: 角度を少しずらして投入
       var dir = Math.random() < 0.5 ? 1 : -1;
-      var v0 = vc * (P.V0F + P.V0R * Math.random());
+      var v0f = (def.V0F !== undefined) ? def.V0F : P.V0F;   // 第15弾: 10穴クルーンは穴が外周寄りなので個別に初速を補正
+      var v0 = vc * (v0f + P.V0R * Math.random());
       balls.push({
         x: r0 * Math.cos(th), y: r0 * Math.sin(th),
         vx: -Math.sin(th) * v0 * dir, vy: Math.cos(th) * v0 * dir,
@@ -6120,13 +6139,19 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
     if (p.done) return;
     var P = CRUHN_PHYS, def = ctx.def, mot = ctx.mot;
     var G = P.G * cruhnGScale;   // 第6弾: 実効重力（つまみ）。1.00 のとき P.G と完全一致
+    var RBc = cruhnBallR(def);   // 第15弾: 球半径はクルーン定義ごと（穴半径に一致）
     var x = p.x, y = p.y, vx = p.vx, vy = p.vy;
     var r = Math.sqrt(x * x + y * y); if (r < 1e-6) r = 1e-6;
     var ax = 0, ay = 0, i, d;
     if (p.fallT > 0) {
       // 第7弾修正: 開口内へ踏み出した玉は支持がないので斜面の力を受けない（水平は等速のまま、自重で沈む）
       //   以前は落下中もすり鉢の勾配がかかり、穴の縁ですべり落ちかけて戻る停滞（MAXT 発動）が起きていた
-      x += vx * h; y += vy * h;
+      // 第15弾: 入賞した瞬間から穴中心へ吸い込む（球半径≈穴半径なので、旧の等速水平移動だと穴の端で落ちて見えた）
+      var hf = ctx.holes[p.hole >= 0 ? p.hole : 0];
+      var ck = 1 - Math.exp(-90 * h), fdk = Math.exp(-25 * h);
+      vx *= fdk; vy *= fdk;
+      x += (hf.x - x) * ck;
+      y += (hf.y - y) * ck;
     } else {
     // 1) すり鉢（球面）の勾配
     var gz = cruhnBowlSlope(r);
@@ -6175,8 +6200,8 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
     }
     // 5) 外周リム壁との反発
     r = Math.sqrt(x * x + y * y);
-    if (r > P.R_WALL - P.RB) {
-      var nx = x / r, ny = y / r, lim = P.R_WALL - P.RB;
+    if (r > P.R_WALL - RBc) {
+      var nx = x / r, ny = y / r, lim = P.R_WALL - RBc;
       x = nx * lim; y = ny * lim;
       var vn = vx * nx + vy * ny;
       if (vn > 0) {
@@ -6198,11 +6223,12 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
       if (p.fallT === 0 && mot.lip > 0 && cruhnLipBounce(p, ctx.holes[di], dn, def, mot.lip)) {
         // 第7弾 縁リップ強め: 勢いよく入った玉は縁に弾かれて転がりへ戻る（次のステップから再挑戦）
       } else {
+        if (p.fallT === 0) p.hole = di;          // 第15弾: 落下開始時点で穴を記録（落下中の吸い込みに使う）
         p.fallT += h;
         p.drop = 0.5 * G * p.fallT * p.fallT;
         if (p.drop > P.FALL_DEPTH) { p.done = true; p.hole = di; }
       }
-    } else { p.fallT = 0; p.drop = 0; }
+    } else { p.fallT = 0; p.drop = 0; p.hole = -1; }
     if (!p.done && p.t >= P.MAXT) {
       // 想定外の長時間停滞時のみ: 等方ランダムの蹴りで必ず脱出させる（特定の穴へは寄せない）
       var ja2 = Math.random() * Math.PI * 2;
@@ -6213,7 +6239,7 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
   }
   // 第7弾: 玉同士の弾性衝突（等質量・半径 RB・反発 E_BALL=0.84・めり込みの位置補正つき）
   function cruhnBallsCollide(p) {
-    var P = CRUHN_PHYS, bs = p.balls, e = P.E_BALL, minD = P.RB * 2;
+    var P = CRUHN_PHYS, bs = p.balls, e = P.E_BALL, minD = cruhnBallR(p.def) * 2;   // 第15弾: 玉半径はクルーン定義の R_BALL
     for (var i = 0; i < bs.length; i++) {
       var a = bs[i];
       if (a.done || a.fallT > 0 || (i > 0 && p.t < a.delay)) continue;
@@ -6572,27 +6598,30 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
   }
 
   // 玉の描画位置（落ちる演出込み）。第7弾: 玉ごと（b）に対応（sinkT はその玉が落ちてからの経過秒）
+  //   第15弾: 球半径は定義の R_BALL。落下中〜確定後は穴の開口面 z を基準にし、確定後は穴中心へ完全に収める
   function cruhnBallPosOf(b) {
     var P = CRUHN_PHYS, ph = cruhn.phys, def = ph.def, holes = ph.holes;
-    var r = Math.sqrt(b.x * b.x + b.y * b.y);
+    var RB = cruhnBallR(def);
     if (b.done && b.hole >= 0) {
+      var hh = holes[b.hole];
+      var hz = cruhnSurfZ(hh.x, hh.y, def, holes);       // 穴の開口面 z（旧: すり鉢の高さ zEdge で端にズレた）
       var s = Math.min(1, (b.sinkT || 0) / 0.5);
       var e = 1 - (1 - s) * (1 - s);
-      var hx = holes[b.hole].x, hy = holes[b.hole].y;
-      var k2 = Math.min(1, e * 0.55);
-      var bx = b.x + (hx - b.x) * k2, by = b.y + (hy - b.y) * k2;
-      var zEdge = cruhnBowlZ(Math.sqrt(bx * bx + by * by)) - def.D;
-      return { x: bx, y: by, zc: zEdge + P.RB - P.FALL_DEPTH - 0.24 * e, zs: zEdge,
+      var k2 = Math.min(1, e);                           // 旧 e*0.55 → 穴中心へ完全に収める
+      var bx = b.x + (hh.x - b.x) * k2, by = b.y + (hh.y - b.y) * k2;
+      var drop0 = Math.max(P.FALL_DEPTH, b.drop || 0);   // 確定時点の沈み量から連続に（旧 FALL_DEPTH 固定で1px跳ねた）
+      return { x: bx, y: by, zc: hz + RB - drop0 - 0.24 * e, zs: hz,
                sink: Math.min(1, 0.30 + 0.70 * e), lift: 0 };
     }
-    if (b.fallT > 0) {
-      var zEdge2 = cruhnBowlZ(r) - def.D;
-      return { x: b.x, y: b.y, zc: zEdge2 + P.RB - b.drop, zs: zEdge2,
+    if (b.fallT > 0 && b.hole >= 0) {
+      var hf = holes[b.hole];
+      var hz2 = cruhnSurfZ(hf.x, hf.y, def, holes);      // 穴の開口面 z を基準に落下（x,y は物理側で穴中心へ吸い込み済み）
+      return { x: b.x, y: b.y, zc: hz2 + RB - b.drop, zs: hz2,
                sink: Math.min(0.8, b.drop / 0.16), lift: 0 };
     }
     var zs = cruhnSurfZ(b.x, b.y, def, holes);
     var lift = Math.max(0, Math.min(1, zs / 0.34));
-    return { x: b.x, y: b.y, zc: zs + P.RB, zs: zs, sink: 0, lift: lift };
+    return { x: b.x, y: b.y, zc: zs + RB, zs: zs, sink: 0, lift: lift };
   }
   function cruhnBallPos() { return cruhnBallPosOf(cruhn.phys.balls[0]); }
 
@@ -6612,6 +6641,7 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
     var p = cruhn.phys;
     if (!p) return;
     var def = p.def, holes = p.holes, top = cruhn.cam.view === 'top';
+    var RBr = cruhnBallR(def);   // 第15弾: 描画の球半径もクルーン定義の R_BALL（穴半径に一致）
     var se = top ? 1 : cruhn.cam.se;
 
     // 1) 残像トレイル（転がった軌道・第7弾は玉ごとに色分け）
@@ -6622,10 +6652,10 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
       for (i = 1; i < n; i++) {
         var t0 = tr[i - 1], t1 = tr[i];
         var z0 = cruhnSurfZ(t0.x, t0.y, def, holes), z1 = cruhnSurfZ(t1.x, t1.y, def, holes);
-        var p0 = cruhnProj(t0.x, t0.y, z0 + P.RB * 0.5), p1 = cruhnProj(t1.x, t1.y, z1 + P.RB * 0.5);
+        var p0 = cruhnProj(t0.x, t0.y, z0 + RBr * 0.5), p1 = cruhnProj(t1.x, t1.y, z1 + RBr * 0.5);
         var fx = i / n;
         c.beginPath(); c.moveTo(p0.px, p0.py); c.lineTo(p1.px, p1.py);
-        c.lineWidth = Math.max(1.2, P.RB * p1.k * 1.15 * fx);
+        c.lineWidth = Math.max(1.2, RBr * p1.k * 1.15 * fx);
         c.strokeStyle = 'rgba(' + tc + ', ' + (0.055 + 0.5 * fx * fx).toFixed(3) + ')';
         c.stroke();
       }
@@ -6646,7 +6676,7 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
       var it = order[oi], bs = it.pos, st = CRUHN_BALLS[it.b.color || 0] || CRUHN_BALLS[0];
       // 影（高さに応じてオフセット＆縮小）
       var sh = cruhnProj(bs.x, bs.y, bs.zs);
-      var rx = P.RB * sh.k * (1.10 - 0.16 * bs.lift);
+      var rx = RBr * sh.k * (1.10 - 0.16 * bs.lift);
       var ry = rx * (top ? 0.94 : Math.max(0.30, se));
       var offx = 0, offy = 0;
       if (top) { offx = bs.lift * w * 0.032; offy = bs.lift * w * 0.032; }
@@ -6657,7 +6687,7 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
       c.restore();
       // 玉本体（銀・金・赤）
       var bp = it.pr;
-      var br = P.RB * bp.k * (top ? (1 + 0.20 * bs.lift) : 1) * (1 - 0.45 * bs.sink);
+      var br = RBr * bp.k * (top ? (1 + 0.20 * bs.lift) : 1) * (1 - 0.45 * bs.sink);
       if (br < 0.8) br = 0.8;
       c.save();
       c.globalAlpha = 1 - 0.5 * bs.sink;
@@ -6727,7 +6757,7 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
   //   ・本物の物理演算（cruhnStepOne）だけで決める。結果先決めなし
   //   ・青穴=100枚タワー／赤穴=500枚タワー／虹穴=7777枚金タワー（枚数比例の大きさ）
   // ============================================================
-  var GOAL10_DEF = { label: '10穴クルーン', dist: 0.64, R_HOLE: 0.13, R_PIT: 0.19, D: 0.10, lblR: 0.905 };
+  var GOAL10_DEF = { label: '10穴クルーン', dist: 0.64, R_HOLE: 0.13, R_BALL: 0.124, R_PIT: 0.19, D: 0.10, lblR: 0.905, V0F: 1.12 };  // 第15弾: R_BALL 0.124 ＝ R_HOLE 0.13・V0F 1.12 で粘りを補償
   var GOAL10_VALUES = { blue: 100, red: 500, rainbow: 7777 };
   var GOAL10_COL = { blue: '#63b9ff', red: '#ff6259', rainbow: '#ffe55c' };
   function goal10LampOf(i) {
@@ -6746,8 +6776,8 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
       var val = GOAL10_VALUES[col] || 100;
       holes.push({ key: col, l1: String(val), l2: '', ang: -90 + i * 36, col: GOAL10_COL[col], dark: '#2a1400', value: val });
     }
-    return { label: GOAL10_DEF.label, dist: GOAL10_DEF.dist, R_HOLE: GOAL10_DEF.R_HOLE, R_PIT: GOAL10_DEF.R_PIT,
-             D: GOAL10_DEF.D, lblR: GOAL10_DEF.lblR, holes: holes };
+    return { label: GOAL10_DEF.label, dist: GOAL10_DEF.dist, R_HOLE: GOAL10_DEF.R_HOLE, R_BALL: GOAL10_DEF.R_BALL, R_PIT: GOAL10_DEF.R_PIT,
+             D: GOAL10_DEF.D, lblR: GOAL10_DEF.lblR, V0F: GOAL10_DEF.V0F, holes: holes };
   }
   function goal10Start(fromTest) {
     if (sat.active) return false;
@@ -6817,6 +6847,7 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
     cruhn.landT = 0;
     cruhnCanvas.__goal10 = { hole: idx, color: color, value: value, lamp: goal10LampOf(idx), holes: holes.length,
                              t: Math.round(ph.t * 1000) / 1000, steps: wb ? wb.steps : 0, jitter: wb ? wb.jitter : 0,
+                             gap: wb ? Math.round(Math.sqrt((wb.x - h.x) * (wb.x - h.x) + (wb.y - h.y) * (wb.y - h.y)) * 1e4) / 1e4 : 0,   // 第15弾: 確定時の穴中心との距離
                              winner: ph.winner, timeouts: cruhn.timeouts };
     satResultTitle.textContent = (color === 'rainbow' ? '7777WIN' : color === 'red' ? '500WIN' : '100WIN');
     satResultSub.textContent = 'HOLE ' + (idx + 1) + ' · ' + (color === 'rainbow' ? 'RAINBOW' : color === 'red' ? 'RED' : 'BLUE');
@@ -6839,6 +6870,7 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
     sat.phase = 'result';
     cruhnCanvas.__last = { mode: cruhnMode, view: cruhnView, hole: p.hole, key: h.key,
                            t: Math.round(ph.t * 1000) / 1000, steps: p.steps, jitter: p.jitter, tx: p.x, ty: p.y,
+                           gap: Math.round(Math.sqrt((p.x - h.x) * (p.x - h.x) + (p.y - h.y) * (p.y - h.y)) * 1e4) / 1e4,   // 第15弾: 確定時の穴中心との距離
                            motion: cruhnMotion, stage: cruhn.stage || 0, stage1: cruhn.stage1 || null,
                            winner: ph.winner, collisions: cruhn.collisions, timeouts: cruhn.timeouts };
     satSound(h.key);

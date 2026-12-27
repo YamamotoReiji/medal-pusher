@@ -15,12 +15,13 @@
   var NEXT_T = 0.8;   // 第13弾: 上段 NEXT → 下段 の間（カットイン NEXT STAGE）
   var BP = {
     // 第14弾: 球を粘らせる調整 — G 0.8倍・K_AIR/MU_ROLL 0.6倍・V0F 少し上げ・MAXT に余裕
-    G: 27.2, RS: 2.0, R_WALL: 1.0, RB: 0.05, E_WALL: 0.42, K_AIR: 0.18, MU_ROLL: 0.0048,
-    H: 1 / 180, FALL_DEPTH: 0.09, V0F: 0.78, V0R: 0.26, MAXT: 24,
+    // 第15弾: 球半径は各STAGE定義の R_BALL（上段0.110＝R_HOLE 0.115／下段0.105＝R_HOLE 0.11）を優先。RB は既定値
+    G: 27.2, RS: 2.0, R_WALL: 1.0, RB: 0.105, E_WALL: 0.42, K_AIR: 0.18, MU_ROLL: 0.0048,
+    H: 1 / 180, FALL_DEPTH: 0.09, V0F: 1.05, V0R: 0.26, MAXT: 24,   // 第15弾: 球大化で周回半径が縮んだぶん V0F 0.78→1.05 で粘りを補償
     STALL_V: 0.10, STALL_T: 0.5, JITTER: 12.0, STALL_BURST: 1.5
   };
   var STAGE1 = {
-    label: 'RED JPC 上段（3穴）', dist: 0.40, R_HOLE: 0.115, R_PIT: 0.25, D: 0.10, lblR: 0.74,
+    label: 'RED JPC 上段（3穴）', dist: 0.40, R_HOLE: 0.115, R_BALL: 0.110, R_PIT: 0.25, D: 0.10, lblR: 0.74,
     holes: [
       { key: 'next', l1: 'NEXT',   col: '#ffe55c', ang: -90 },
       { key: 'p100', l1: '100WIN', col: '#7dffb0', ang: 150 },
@@ -28,7 +29,7 @@
     ]
   };
   var STAGE2 = {
-    label: 'RED JPC 下段（5穴）', dist: 0.48, R_HOLE: 0.11, R_PIT: 0.21, D: 0.10, lblR: 0.80,
+    label: 'RED JPC 下段（5穴）', dist: 0.48, R_HOLE: 0.11, R_BALL: 0.105, R_PIT: 0.21, D: 0.10, lblR: 0.80,
     holes: [
       { key: 'redjp',   l1: 'RED JP',  col: '#ff6a5c', ang: -90 },
       { key: 'jackpot', l1: 'JACKPOT', col: '#ff9a5c', ang: -18 },
@@ -53,8 +54,8 @@
   }
   var ST = { def: null, holes: null, ball: null, acc: 0, landT: 0, autoT: 0, transT: 0, trail: [], trailStep: 0, stage: 1, stage1: null, path: [] };
 
-  function newBall() {
-    var r0 = BP.R_WALL - BP.RB - 0.01;
+  function newBall(def) {
+    var r0 = BP.R_WALL - ((def && def.R_BALL) || BP.RB) - 0.01;   // 第15弾: 球半径は STAGE 定義の R_BALL（穴半径に一致）
     var vc = Math.sqrt(BP.G * bowlSlope(r0) * r0);
     var th = Math.random() * Math.PI * 2;
     var dir = Math.random() < 0.5 ? 1 : -1;
@@ -71,8 +72,14 @@
     var x = p.x, y = p.y, vx = p.vx, vy = p.vy;
     var r = Math.sqrt(x * x + y * y); if (r < 1e-6) r = 1e-6;
     var i;
+    var rb = (def && def.R_BALL) || BP.RB;   // 第15弾: 球半径（壁・描画と共通）
     if (p.fallT > 0) {
-      x += vx * h; y += vy * h;
+      // 第15弾: 入賞した瞬間から穴中心へ吸い込む（旧: 真っ直ぐ水平に流れて穴の端で落ちていた）
+      var hf0 = holes[p.hole >= 0 ? p.hole : 0];
+      var ck0 = 1 - Math.exp(-90 * h), fd0 = Math.exp(-25 * h);
+      vx *= fd0; vy *= fd0;
+      x += (hf0.x - x) * ck0;
+      y += (hf0.y - y) * ck0;
     } else {
       var gz = bowlSlope(r);
       var ax = -BP.G * gz * (x / r), ay = -BP.G * gz * (y / r);
@@ -105,8 +112,8 @@
       x += vx * h; y += vy * h;
     }
     r = Math.sqrt(x * x + y * y); if (r < 1e-6) r = 1e-6;
-    if (r > BP.R_WALL - BP.RB) {
-      var nx = x / r, ny = y / r, lim = BP.R_WALL - BP.RB;
+    if (r > BP.R_WALL - rb) {
+      var nx = x / r, ny = y / r, lim = BP.R_WALL - rb;
       x = nx * lim; y = ny * lim;
       var vn = vx * nx + vy * ny;
       if (vn > 0) {
@@ -123,10 +130,11 @@
       if (dd < dn) { dn = dd; di = i; }
     }
     if (dn < def.R_HOLE) {
+      if (p.fallT === 0) p.hole = di;   // 第15弾: 落下開始時に穴を記録
       p.fallT += h;
       p.drop = 0.5 * BP.G * p.fallT * p.fallT;
       if (p.drop > BP.FALL_DEPTH) { p.done = true; p.hole = di; }
-    } else { p.fallT = 0; p.drop = 0; }
+    } else { p.fallT = 0; p.drop = 0; p.hole = -1; }
     if (!p.done && p.t >= BP.MAXT) {
       var ja2 = Math.random() * Math.PI * 2;
       p.vx += Math.cos(ja2) * 1.1; p.vy += Math.sin(ja2) * 1.1;
@@ -139,7 +147,7 @@
     ST.stage = n;
     ST.def = (n === 1) ? STAGE1 : STAGE2;
     ST.holes = holePositions(ST.def);
-    ST.ball = newBall();
+    ST.ball = newBall(ST.def);
     ST.acc = 0; ST.landT = 0; ST.trail = []; ST.trailStep = 0;
     if (bridge()) {
       bridge().stage('STAGE ' + n + ' / 2');
@@ -149,8 +157,10 @@
 
   function stageDone() {
     var h = ST.holes[ST.ball.hole] || ST.holes[0];
+    var gap = Math.sqrt((ST.ball.x - h.x) * (ST.ball.x - h.x) + (ST.ball.y - h.y) * (ST.ball.y - h.y));
     ST.path.push({ stage: ST.stage, key: h.key, label: h.l1, hole: ST.ball.hole,
-                   t: Math.round(ST.ball.t * 1000) / 1000, steps: ST.ball.steps, jitter: ST.ball.jitter });
+                   t: Math.round(ST.ball.t * 1000) / 1000, steps: ST.ball.steps, jitter: ST.ball.jitter,
+                   gap: Math.round(gap * 1e4) / 1e4 });   // 第15弾: 確定時の穴中心との距離
     if (ST.stage === 1) {
       ST.stage1 = h.key;
       if (h.key === 'next') {
@@ -281,7 +291,7 @@
     var winHole = (p && p.done && p.hole >= 0) ? p.hole : -1;
     M3.drawBowl(c, {
       w: w, h: w, cam: cam,
-      P: { RS: BP.RS, R_WALL: BP.R_WALL, RB: BP.RB, R_HOLE: ST.def.R_HOLE, R_PIT: ST.def.R_PIT, D: ST.def.D,
+      P: { RS: BP.RS, R_WALL: BP.R_WALL, RB: (ST.def.R_BALL || BP.RB), R_HOLE: ST.def.R_HOLE, R_PIT: ST.def.R_PIT, D: ST.def.D,
            Z_RIM: 0.40, R_RIM: 1.07, R_BASE: 1.13 },
       theme: RED_THEME, holes: hl, lblR: ST.def.lblR,
       trail: ST.trail, ball: p, fallDepth: BP.FALL_DEPTH,
