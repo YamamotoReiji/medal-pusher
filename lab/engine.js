@@ -991,17 +991,14 @@
     return n;
   }
 
-  // 第12弾: 101枚以上の変換ルール
-  //   100枚以下: すべて1コイン
-  //   101枚以上: 100枚分は1コイン、超えた分を50コインに変換（端数は1コイン）
-  //   例: 300WIN = 50コイン×4枚 + 1コイン×100枚
+  // 第14弾: 枚数変換ルール（第12弾の「101枚以上は100枚分1コイン＋超過分50コイン」を置き換え）
+  //   49枚以下: すべて1コイン（ones = n, bigs = 0）
+  //   50枚以上: 50コイン優先。50コイン = floor(n / 50) 枚、1コイン = n % 50 枚（余りだけ1コイン）
+  //   例: 50 = 50コイン×1 ／ 100 = 50コイン×2 ／ 120 = 50コイン×2 + 1コイン×20 ／ 300 = 50コイン×6
   function fieldPayoutSplit(n) {
     n = Math.max(0, Math.round(num(n, 0)));
-    var ones = Math.min(n, 100);
-    var rest = n - ones;
-    var bigs = Math.floor(rest / 50);
-    ones += rest % 50;
-    return { ones: ones, bigs: bigs };
+    if (n <= 49) return { ones: n, bigs: 0 };
+    return { ones: n % 50, bigs: Math.floor(n / 50) };
   }
 
   // 第12弾: すべての配当を物理フィールド払い出しキューへ（直接加算しない）
@@ -1424,7 +1421,7 @@
     };
     st.resultAge = 0;
     st.gapT = (p.type === 'none') ? CFG.RESULT_GAP : CFG.WIN_WAIT;
-    // 第12弾: 配当はすべて物理フィールド払い出しキューへ（101枚以上は 100枚分1コイン＋超過分50コイン等）
+    // 第12弾→第14弾: 配当はすべて物理フィールド払い出しキューへ（49枚以下は1コイン・50枚以上は50コイン優先＋余り1コイン）
     if (p.payout > 0) enqueueFieldPayout(st, p.payout);
     st.events.push(p.ev);
     if (p.hitNum) st.events.push('hitNum' + p.hitNum);

@@ -14,8 +14,9 @@
   var AUTO_CLOSE = 1.3;
   var NEXT_T = 0.8;   // 第13弾: 上段 NEXT → 下段 の間（カットイン NEXT STAGE）
   var BP = {
-    G: 34, RS: 2.0, R_WALL: 1.0, RB: 0.05, E_WALL: 0.42, K_AIR: 0.30, MU_ROLL: 0.008,
-    H: 1 / 180, FALL_DEPTH: 0.09, V0F: 0.72, V0R: 0.26, MAXT: 18,
+    // 第14弾: 球を粘らせる調整 — G 0.8倍・K_AIR/MU_ROLL 0.6倍・V0F 少し上げ・MAXT に余裕
+    G: 27.2, RS: 2.0, R_WALL: 1.0, RB: 0.05, E_WALL: 0.42, K_AIR: 0.18, MU_ROLL: 0.0048,
+    H: 1 / 180, FALL_DEPTH: 0.09, V0F: 0.78, V0R: 0.26, MAXT: 24,
     STALL_V: 0.10, STALL_T: 0.5, JITTER: 12.0, STALL_BURST: 1.5
   };
   var STAGE1 = {
