@@ -94,7 +94,7 @@
     OUT_OVERHANG: 0.022, // 横穴の落ち口の張り出し：メダルの中心が |x| > SIDE_X を越えても、この距離は落ちずにフチまで残る
     OUT_START_Y: 0.42,  // 横穴（OUT）の奥側の端。ここから手前に向かって横穴が空いている
     OUT_END_Y: 1.84,    // 横穴の手前側の終わり。これより手前（エッジの手前）はサイドの壁になる
-    SHUTTER_DEFAULT: 0,    // 横穴シャッターの初期位置（0=全開, 1=全閉）。保存値 st.shutter が優先
+    SHUTTER_DEFAULT: 0.7,  // 横穴シャッターの初期位置（0=全開, 1=全閉）。第20弾: 既定を 70% に変更（保存値 st.shutter が優先）
     FIELD_X: 0.80,      // 台の外観上の縁（描画のみ）
     CABINET_X: 1.10,    // 描画のみ：筐体側面パネルの外側（縦長テーブルの左右の余白を埋める）
     // ---- ボールガイド（左右の OUT の内側の縁に沿うガードレール） ----
@@ -253,7 +253,7 @@
     AUTO_REFILL: 100,   // 持ちメダルが0になったときの自動補充枚数
     AUTO_INTERVAL: 0.02, // AUTO投入の間隔（秒）＝50枚/秒（ページ側で 1/autoRate に上書き）
     // メニューの「オート投入速度（枚/秒）」手打ち入力の範囲と初期値（ページ側で AUTO_INTERVAL = 1/autoRate にする）
-    AUTO_RATE_DEFAULT: 50,  // オート投入速度の初期値（枚/秒）
+    AUTO_RATE_DEFAULT: 10,  // オート投入速度の初期値（枚/秒）第20弾: 50→10
     AUTO_RATE_MIN: 1,
     AUTO_RATE_MAX: 100,     // オート投入速度の上限（1〜100枚/秒）
     HOLD_REPEAT_MS: 50,     // 画面長押しの連射間隔（50ms = 1秒20枚）
@@ -487,6 +487,7 @@
       spinning: false,
       spinT: 0,
       spinDur: 0.40,
+      spinLock: false,      // 第20弾: true の間は新しいスロット変動を開始しない（STC待機中など。メモリ上のみ・保存しない）
       spinHintKind: null,  // 第17弾: 予告エフェクト種別（'odd' | 'seven' | null）
       spinHintFired: false,
       gapT: 0,
@@ -1284,7 +1285,7 @@
       st.gapT -= dt;
       if (st.gapT < 0) st.gapT = 0;
     }
-    if (!st.spinning && st.gapT <= 0 && st.hold > 0) {
+    if (!st.spinning && st.gapT <= 0 && st.hold > 0 && !st.spinLock) {
       st.mfJitan = false;
       st.hold -= 1;
       st.spinning = true;

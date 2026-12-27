@@ -1157,16 +1157,16 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
       <div class="menuSubHead">横穴シャッター（奥→手前）</div>
       <div class="menuRowHead">
         <label for="shutterRange">閉じ具合</label>
-        <span class="menuVal" id="shutterVal">0%（全開）</span>
+        <span class="menuVal" id="shutterVal">70%</span>
       </div>
-      <input class="menuRange" id="shutterRange" type="range" min="0" max="100" step="1" value="0" aria-label="横穴シャッター（0〜100%・1%刻み）">
+      <input class="menuRange" id="shutterRange" type="range" min="0" max="100" step="1" value="70" aria-label="横穴シャッター（0〜100%・1%刻み）">
       <div class="menuFine">
         <button type="button" id="shutterMinus" aria-label="シャッターを1%戻す">−1%</button>
-        <input class="menuNum" id="shutterNum" type="number" min="0" max="100" step="1" value="0" inputmode="numeric" aria-label="横穴シャッター（0〜100%の数値入力）">
+        <input class="menuNum" id="shutterNum" type="number" min="0" max="100" step="1" value="70" inputmode="numeric" aria-label="横穴シャッター（0〜100%の数値入力）">
         <span class="menuNumUnit">%</span>
         <button type="button" id="shutterPlus" aria-label="シャッターを1%進める">＋1%</button>
       </div>
-      <div class="menuHint" id="shutterHint">閉じ具合 0% ／ 落ちやすさ目安 約22%</div>
+      <div class="menuHint" id="shutterHint">閉じ具合 70% ／ 落ちやすさ目安 約71%</div>
       <div class="menuChips" id="shutterChips">
         <button type="button" data-shutter="0">全開</button>
         <button type="button" data-shutter="25">25%</button>
@@ -1178,13 +1178,15 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
       <div class="menuSubHead">オートドロップ速度</div>
       <div class="menuRowHead">
         <label for="autoRateInput">1秒あたりの枚数</label>
-        <span class="menuVal" id="autoRateVal">50 枚/秒</span>
+        <span class="menuVal" id="autoRateVal">10 枚/秒</span>
       </div>
-      <div class="menuNumRow">
-        <input class="menuNum" id="autoRateInput" type="number" min="1" max="100" step="0.5" value="50" inputmode="decimal" aria-label="オートドロップ速度（1秒あたりの枚数）">
-        <span class="menuNumUnit">枚/秒（1〜100）</span>
+      <div class="menuFine">
+        <button type="button" id="autoMinus5" aria-label="オート速度を5枚/秒戻す">−5</button>
+        <input class="menuNum" id="autoRateInput" type="number" min="1" max="100" step="0.5" value="10" inputmode="decimal" aria-label="オートドロップ速度（1秒あたりの枚数）">
+        <button type="button" id="autoPlus5" aria-label="オート速度を5枚/秒進める">＋5</button>
       </div>
-      <div class="menuHint">AUTOボタンのドロップ間隔 ＝ 1 ÷ 枚数（初期値 50枚/秒＝0.02秒間隔）</div>
+      <div class="menuNumUnit">枚/秒（1〜100）</div>
+      <div class="menuHint">AUTOボタンのドロップ間隔 ＝ 1 ÷ 枚数（初期値 10枚/秒＝0.1秒間隔）</div>
 
       <div class="menuSubHead">音（サウンド）</div>
       <div class="menuRowHead">
@@ -3942,6 +3944,8 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
   var shutterPlus = document.getElementById('shutterPlus');
   var autoRateInput = document.getElementById('autoRateInput');
   var autoRateVal = document.getElementById('autoRateVal');
+  var autoMinus5Btn = document.getElementById('autoMinus5');   // 第20弾: オート速度 −5 / ＋5
+  var autoPlus5Btn = document.getElementById('autoPlus5');
   var fontSizeVal = document.getElementById('fontSizeVal');
   var fontBtns = [
     document.getElementById('fontNormal'),
@@ -4136,6 +4140,8 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
     if (autoRateInput.value !== '' && isFinite(v) && v >= CFG.AUTO_RATE_MIN && v <= CFG.AUTO_RATE_MAX) setAutoRate(v);
   });
   autoRateInput.addEventListener('change', function () { setAutoRate(autoRateInput.value); });
+  autoMinus5Btn.addEventListener('click', function () { audioUnlock(); setAutoRate(Math.max(CFG.AUTO_RATE_MIN, autoRate - 5)); });
+  autoPlus5Btn.addEventListener('click', function () { audioUnlock(); setAutoRate(Math.min(CFG.AUTO_RATE_MAX, autoRate + 5)); });
   updateShutterUi();
   updateAutoRateUi();
 
@@ -4193,6 +4199,8 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
     if (cruhnCanvas) cruhnCanvas.__goalTower = null;
     stcBoards = stcBoardsDefault();   // 第11弾: STC 2段目盤面も初期状態へ
     stcReset();
+    stcQueued = false; satPendingT = 0; satPendingArgs = null; satHoldOpen = false;   // 第20弾: STC待機・STC→JPC遷移も解除
+    satOverlay.hidden = true;
     jpcQueue.length = 0; jpcQueueDelay = 0; jpcCurrent = null;
     if (jpcOverlay) { jpcOverlay.hidden = true; jpcOverlay.setAttribute('data-jpc-phase', 'idle'); }
     if (jpcResultEl) jpcResultEl.hidden = true;
@@ -4358,6 +4366,7 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
 
   var satOverlay = document.getElementById('satOverlay');
   var satCardEl = document.getElementById('satCard');
+  var satHoldOpen = false;   // 第20弾: STC→JPC 直行の0.8秒カットイン中、satOverlay を閉じずに残している
   // 第16弾: オーバーレイを閉じたあとに画面が約1cm上へズレて残る問題への対処
   //   iPhone Safari / WKWebView でスクロールの引っ張りが残る＋盤面 resize が呼ばれないのが原因。
   //   閉じた直後にスクロール位置を 0 へ戻し、次の frame で scrollTo(0,0) と resize() をやり直す。
@@ -4493,20 +4502,32 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
     if (lit >= 0) popStcLamp(lit);
     popStepPill();
     if (trigger) {
-      // 第13弾: 3球目が落ちてから STC 開始までの間に約0.8秒のカットイン（STATION CHALLENGE）を挟む
-      satPendingArgs = [false, false, false];
-      satPendingT = STC_TRANS_T;
-      showCutin('stcstart');
+      // 第20弾: スロット変動中に3球目が来たら変動が終わるまで待つ（新しい変動も始めない）
+      state.spinLock = true;
+      stcQueued = true;
+      tryBeginStcPending();
     }
   }
-  // 第13弾: STC 開始待ちタイマー（メインループで進める）
+  // 第13弾→第20弾: STC 開始待ちタイマー（メインループで進める）。
+  //   3球目の時点でスロット変動中なら変動の終了・余韻が終わるのを待ち、
+  //   そこから約0.8秒のカットイン（STATION CHALLENGE）を挟んで STC を開く。
   var satPendingT = 0, satPendingArgs = null;
+  var stcQueued = false;   // 3球目が落ちて STC 待ちに入っている（まだ開いていない）
+  function tryBeginStcPending() {
+    if (!stcQueued || sat.active || satHoldOpen || satPendingT > 0) return;
+    if (state.spinning || state.gapT > 0 || cutinT > 0) return;   // 変動・当たり演出の余韻が終わるまで待つ
+    satPendingArgs = [false, false, false];
+    satPendingT = STC_TRANS_T;
+    showCutin('stcstart');
+  }
   function updateSatPending(dt) {
+    if (stcQueued && satPendingT <= 0) tryBeginStcPending();
     if (satPendingT > 0) {
       satPendingT -= dt;
       if (satPendingT <= 0) {
         var a = satPendingArgs || [false, false, false];
         satPendingT = 0; satPendingArgs = null;
+        stcQueued = false;
         openSatellite(a[0], a[1], a[2]);
       }
     }
@@ -4537,7 +4558,10 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
   function setSatOn(v) {
     satOn = !!v;
     lsSet(K.satOn, satOn ? '1' : '0');
-    if (!satOn) ballStep = 0;
+    if (!satOn) {
+      ballStep = 0;
+      if (!sat.active && !satHoldOpen) { stcQueued = false; satPendingT = 0; satPendingArgs = null; state.spinLock = false; }   // 第20弾: 待機中のSTCも取消
+    }
     updateSatToggleUi();
     updateStepUi();
     updatePresetUi();
@@ -4769,7 +4793,9 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
 
   function openSatellite(fromMenu, fromSugo, fromBingo) {
     if (sat.active) return;
+    if (satHoldOpen) hideSatelliteOverlay(false);   // 第20弾: STC→JPC遷移のオーバーレイが残っていれば先に片付ける
     satPendingT = 0; satPendingArgs = null;   // 第13弾: 待ちが残っていればこの開始が引き継ぐ
+    stcQueued = false;
     if (satCardEl && satCardEl.classList) { satCardEl.classList.remove('stc2'); satCardEl.classList.remove('stcClean'); }   // 第16弾: STC2段目用の小キャンバスを解除・第18弾: stcClean も解除
     if (menuOverlay && !menuOverlay.hidden) closeMenu();
     aim.active = false;
@@ -5018,12 +5044,16 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
     if (k === 'jpc') {
       var jc = (r.color === 'red' || r.color === 'blue' || r.color === 'gold') ? r.color : 'red';
       enqueueJpc(jc, 'stc');
-      return jc === 'red' ? 'RED JPC' : jc === 'blue' ? 'BLUE JPC' : 'GOLD JPC';
+      jpcQueueDelay = STC_TRANS_T;   // 第20弾: STC→JPC直行（satOverlayを残したまま0.8秒カットイン後にjpcOverlayを開く）
+      showCutin('stcjpc', jpcLabelOf(jc));
+      return jpcLabelOf(jc);
     }
     if (k === 'redjpc' || k === 'bluejpc' || k === 'goldjpc') {
       var color2 = k === 'redjpc' ? 'red' : k === 'bluejpc' ? 'blue' : 'gold';
       enqueueJpc(color2, 'stc');
-      return color2 === 'red' ? 'RED JPC' : color2 === 'blue' ? 'BLUE JPC' : 'GOLD JPC';
+      jpcQueueDelay = STC_TRANS_T;
+      showCutin('stcjpc', jpcLabelOf(color2));
+      return jpcLabelOf(color2);
     }
     if (k === 'p100' || k === 'p100b') { E.enqueueFieldPayout(state, 100); return 'SATELLITE 100WIN'; }
     if (k === 'fever') { E.enqueueFieldPayout(state, 100); E.enterFever(state); showCutin('fever'); return 'SATELLITE FEVER'; }
@@ -5032,9 +5062,24 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
     return '';
   }
 
+  // 第20弾: satOverlay を閉じて後片付けする（通常クローズ／STC→JPC直行で jpcOverlay を開いた直後に呼ぶ）
+  function hideSatelliteOverlay(withScrollReset) {
+    satHoldOpen = false;
+    stcReset();
+    stcApplyLayout(1);    // 第13弾: キャンバスの並びを元に戻す（上=ルーレット / 下=クルーン）
+    if (satCardEl && satCardEl.classList) { satCardEl.classList.remove('stc2'); satCardEl.classList.remove('stcClean'); }   // 第18弾: 閉じたら stcClean / stc2 を外して元に戻す
+    satCanvas.classList.remove('ftRoul');
+    satOverlay.hidden = true;
+    if (cruhnStageEl) { cruhnStageEl.hidden = true; }
+    if (cruhnToastEl) { cruhnToastEl.hidden = true; }
+    state.spinLock = false;   // 第20弾: STC待機で止めていたスロット変動の再開を許可
+    if (withScrollReset) resetOverlayScroll();   // 第16弾: 閉じたあとの画面ズレ・スクロール残りを戻す
+  }
+  function isJpcResultKey(k) { return k === 'stcjp' || k === 'jpc' || k === 'redjpc' || k === 'bluejpc' || k === 'goldjpc'; }
   function closeSatellite() {
     if (!sat.active) return;
     var res = sat.result;
+    var jpcNext = !!(res && isJpcResultKey(res.key));
     var msg = applySatelliteResult(res);
     // 第14弾: GOAL 10穴クルーンの結果を反映して閉じたら、その場で START(0) へ戻す（テストボタン起動は位置を変えない）
     var goal10Back = !!(res && res.cruhn && res.goal10 && !cruhn.goal10Test);
@@ -5045,18 +5090,17 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
     sat.ftShow = false;
     sat.pizza = false;
     cruhn.def10 = null;   // 第10弾: GOAL 10穴クルーンの定義は閉じたら解除
-    stcReset();
-    stcApplyLayout(1);    // 第13弾: キャンバスの並びを元に戻す（上=ルーレット / 下=クルーン）
-    if (satCardEl && satCardEl.classList) { satCardEl.classList.remove('stc2'); satCardEl.classList.remove('stcClean'); }   // 第18弾: 閉じたら stcClean / stc2 を外して元に戻す
-    satCanvas.classList.remove('ftRoul');
-    satOverlay.hidden = true;
-    if (cruhnStageEl) { cruhnStageEl.hidden = true; }
-    if (cruhnToastEl) { cruhnToastEl.hidden = true; }
     if (msg) { slotMsg.textContent = msg; slotMsg.className = 'slotMsg big'; }
     if (goal10Back) sugorokuReturnToStart();   // 第14弾: GOAL抽選後に START へ戻す
     updateStepUi();
     satSyncPhase();
-    resetOverlayScroll();   // 第16弾: 閉じたあとの画面ズレ・スクロール残りを戻す
+    if (jpcNext) {
+      // 第20弾: STCでJPCを当てたときは satOverlay を閉じない（通常画面を1フレームも見せない）。
+      //   0.8秒のカットイン後、メインループが jpcOverlay を開いてから hideSatelliteOverlay を呼ぶ。
+      satHoldOpen = true;
+      return;
+    }
+    hideSatelliteOverlay(true);
   }
 
   satOkBtn.addEventListener('click', function () { audioUnlock(); closeSatellite(); });
@@ -8281,6 +8325,7 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
       if (!mod || mod.id !== color) return '';
       var got = jpcApplyPrize(color, prize);
       jpcCurrent = null;
+      state.spinLock = false;   // 第20弾: JPC終了後はスロット変動を再開させる
       if (jpcOverlay) { jpcOverlay.hidden = true; jpcOverlay.setAttribute('data-jpc-phase', 'idle'); }
       jpcResultEl.hidden = true;
       if (got.msg) { slotMsg.textContent = got.msg; slotMsg.className = 'slotMsg big'; }
@@ -8508,7 +8553,11 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
     // 第10弾: JPC の安全キュー（sat / jpc が閉じてから次を起動。二重起動防止）
     if (jpcQueue.length > 0) {
       jpcQueueDelay -= dt;
-      if (jpcQueueDelay <= 0) startNextJpc();
+      if (jpcQueueDelay <= 0) {
+        var jpcStarted = startNextJpc();
+        // 第20弾: STC→JPC直行 — jpcOverlay を開いた同じフレームで satOverlay を閉じる（両方hiddenのフレームを作らない）
+        if (jpcStarted && satHoldOpen) hideSatelliteOverlay(true);
+      }
     }
     // 第10弾: 3色JPC 抽選中も盤面を一時停止し、JPC モジュールの物理・演出だけを進める
     if (jpcActive()) {
@@ -8518,6 +8567,17 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
       render();
       requestAnimationFrame(frame);
       return;
+    }
+    // 第20弾: STC→JPC直行の0.8秒カットイン中は satOverlay（不透明）を残したまま盤面を止める
+    if (satHoldOpen) {
+      if (jpcQueue.length <= 0) { hideSatelliteOverlay(true); }
+      else {
+        updateCutin(dt);
+        updateDom();
+        render();
+        requestAnimationFrame(frame);
+        return;
+      }
     }
 
     // 長押しで連射（1秒20枚 = CFG.HOLD_REPEAT_MS 50ms 間隔）
