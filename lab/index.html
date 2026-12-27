@@ -31,21 +31,26 @@
 html.font-s { --fs: 0.85; }
 html.font-xs { --fs: 0.72; }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-html { height: 100%; overflow: hidden; overscroll-behavior: none; }
+/* 第18弾: 画面ズレ根治 — html / body をビューポートに完全固定（iOS WKWebView のレイアウトビューポートずれ対策） */
+html, body {
+  margin: 0; padding: 0;
+  position: fixed; inset: 0;
+  width: 100%; height: 100%;
+  overflow: hidden; overscroll-behavior: none;
+}
+html { height: 100%; }
 body {
-  margin: 0; height: 100%;
   background: #0b0305;
   color: var(--ink);
   font-family: "Pretendard", -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", sans-serif;
-  overflow: hidden;
   -webkit-user-select: none; user-select: none;
   -webkit-touch-callout: none;
-  overscroll-behavior: none;
 }
 #app {
-  height: 100vh; height: 100dvh;
-  max-width: 560px;
-  margin: 0 auto;
+  /* 第18弾: fixed inset 0 で画面に釘付け（transform は使わない：子孫の fixed の基準を変えないため） */
+  position: fixed; top: 0; bottom: 0; left: 0; right: 0;
+  width: 100%; max-width: 560px; height: 100%;
+  margin: 0 auto; overflow: hidden;
   display: grid;
   /* 第9弾: 盤面の左右にサイド列（左＝スゴロク縦・右＝STATION CHALLENGE）を置く3列構成。
      縦画面：HUD・スロットの2段を上に置き、残りを左右サイド＋ゲーム盤面に使う。 */
@@ -409,8 +414,10 @@ body {
 @keyframes bingoToastPop { 0% { transform: translateX(-50%) scale(0.72); opacity: 0; } 100% { transform: translateX(-50%) scale(1); opacity: 1; } }
 /* ---- 第12弾: コンボ欄（#comboStack/#comboBadge/#comboNote）は削除 ---- */
 /* ---- 第5弾→第12弾: カットイン演出（背景ほぼ透過・文字だけが画面右から左へ流れる非ブロッキング演出・pointer-events:none） ---- */
+/* 第18弾: 画面外へ流れる文字がドキュメント幅を広げないよう、固定フルスクリーンのラッパーでクリップする */
+.cutinWrap { position: fixed; inset: 0; z-index: 75; overflow: hidden; pointer-events: none; }
 .cutin {
-  position: fixed; left: 0; top: 50%; transform: translate(105vw, -50%); z-index: 75;
+  position: absolute; left: 0; top: 50%; transform: translate(105vw, -50%);
   width: max-content; max-width: none;
   padding: 0 8px; pointer-events: none; white-space: nowrap;
   font-family: "Barlow Condensed", "Pretendard", sans-serif; font-weight: 900;
@@ -672,13 +679,14 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
 .satOverlay {
   position: fixed; inset: 0; z-index: 70;
   display: grid; place-items: center;
-  padding: calc(12px + env(safe-area-inset-top)) 14px calc(12px + env(safe-area-inset-bottom));
+  padding: calc(12px + env(safe-area-inset-top)) 8px calc(12px + env(safe-area-inset-bottom));
   background: rgba(4, 1, 3, 0.84);
   -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
 }
 .satOverlay[hidden] { display: none; }
 .satCard {
-  width: min(340px, 100%); max-height: 100%; overflow-y: auto;
+  position: relative;   /* 第18弾: 結果表示(.satResult)をカード中央に重ねて高さを変えない */
+  width: min(368px, 100%); max-height: 100%; overflow-y: auto; overflow-x: hidden;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
   background: radial-gradient(120% 75% at 50% 0%, #52131b 0%, #260a0f 55%, #120508 100%);
@@ -688,10 +696,15 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
   box-shadow: 0 14px 44px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 0 34px rgba(255, 170, 60, 0.22);
   color: var(--ink); text-align: center;
 }
-/* 第16弾: STC 2段目（正方形キャンバス2枚が縦に並ぶ）はカードの縦幅を抑えて iPhone の1画面にスッキリ収める */
-.satCard.stc2 { padding: 8px 12px 10px; }
-.satCard.stc2 .satCanvas { width: min(235px, 34dvh); margin: 4px auto 2px; }
-.satCard.stc2 .satTitle { font-size: calc(20px * var(--fs)); }
+/* 第18弾: STC（satView C）は上部の文字（タイトル・サブ・JP一覧・ステージ札）を消し、クルーンとルーレットだけを1画面いっぱいに表示 */
+.satCard.stcClean { padding: 4px 6px 6px; }
+.satCard.stcClean .satTitle, .satCard.stcClean .satSub, .satCard.stcClean .satJp,
+.satCard.stcClean .cruhnStage, .satCard.stcClean .cruhnToast { display: none !important; }
+/* 第18弾: STC 1段目（3:2バナー＋3色クルーン）— 1画面（100dvh）に収まる上限まで拡大 */
+.satCard.stcClean .satCanvas { width: min(340px, 92vw, 48dvh); margin: 1px auto; }
+/* 第18弾: STC 2段目（1穴クルーン＋10分割ピザ）— 1画面に収まる最大クラス（340px / 45dvh） */
+.satCard.stc2 { padding: 4px 6px 6px; }
+.satCard.stc2 .satCanvas { width: min(340px, 92vw, 45dvh); margin: 1px auto; }
 .satTitle {
   font-family: "Barlow Condensed", "Pretendard", sans-serif; font-weight: 700; letter-spacing: 0.06em;
   font-size: calc(22px * var(--fs)); line-height: 1.1; color: var(--gold);
@@ -729,7 +742,19 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
   font-family: "Barlow Condensed", "Pretendard", sans-serif; font-weight: 700;
   font-size: calc(20px * var(--fs)); line-height: 1; color: var(--gold); font-variant-numeric: tabular-nums;
 }
-.satResult { min-height: 56px; padding: 2px 0 6px; }
+/* 第18弾: 結果はカード中央に重ねて表示（出現・消滅でカードの高さが変わらない＝画面ズレ防止） */
+.satResult {
+  position: absolute; left: 50%; top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 4; pointer-events: none;
+  width: max-content; max-width: 90%;
+  padding: 10px 20px 12px;
+  border-radius: 16px;
+  border: 1.5px solid rgba(255, 222, 130, 0.92);
+  background: rgba(22, 7, 11, 0.9);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6), 0 0 26px rgba(255, 190, 60, 0.42);
+  -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px);
+}
 .satResult[hidden] { display: none; }
 .satResultTitle {
   font-family: "Barlow Condensed", "Pretendard", sans-serif; font-weight: 700; letter-spacing: 0.04em;
@@ -846,7 +871,8 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
 }
 .jpcOverlay[hidden] { display: none; }
 .jpcCard {
-  width: min(340px, 100%); max-height: 100%; overflow-y: auto;
+  position: relative;   /* 第18弾: 結果表示(.jpcResult)をカード中央に重ねて高さを変えない */
+  width: min(340px, 100%); max-height: 100%; overflow-y: auto; overflow-x: hidden;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
   background: radial-gradient(120% 75% at 50% 0%, #52131b 0%, #260a0f 55%, #120508 100%);
@@ -878,7 +904,19 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
 }
 .jpcStage[hidden] { display: none; }
 .jpcCanvas { display: block; width: min(300px, 82vw); aspect-ratio: 1 / 1; margin: 6px auto 2px; }
-.jpcResult { min-height: 52px; padding: 2px 0 4px; }
+/* 第18弾: JPC の結果もカード中央に重ねて表示（出現でカードの高さが変わらない） */
+.jpcResult {
+  position: absolute; left: 50%; top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 4; pointer-events: none;
+  width: max-content; max-width: 90%;
+  padding: 10px 20px 12px;
+  border-radius: 16px;
+  border: 1.5px solid rgba(255, 222, 130, 0.92);
+  background: rgba(22, 7, 11, 0.9);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6), 0 0 26px rgba(255, 190, 60, 0.42);
+  -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px);
+}
 .jpcResult[hidden] { display: none; }
 .jpcResultTitle {
   font-family: "Barlow Condensed", "Pretendard", sans-serif; font-weight: 700; letter-spacing: 0.04em;
@@ -1171,8 +1209,65 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
       <div class="menuHint">文字の大きさを「標準」「小」「極小」の3段階で選べます（タップで保存）。</div>
     </div>
 
-    <!-- ===== 表示・機能（プレイヤー設定） ===== -->
-    <div class="menuRow" id="lab10Group">
+    <!-- ===== 開発者メニュー（⚙ を5秒長押しで表示） ===== -->
+    <div class="menuRow devSection" id="devSection" hidden>
+      <div class="menuRoundHead devHead">開発者メニュー</div>
+
+      <div class="menuSubHead">一括プリセット（全部フル / スッキリ軽量 / 素の本体）</div>
+      <div class="menuChips expChips presetList" id="presetChips" role="group" aria-label="一括プリセット切替">
+        <button type="button" id="presetFullBtn" class="on" aria-pressed="true">全部フル（既定・ビンゴOFF）</button>
+        <button type="button" id="presetLightBtn" aria-pressed="false">スッキリ軽量</button>
+        <button type="button" id="presetOffBtn" aria-pressed="false">すべてOFF（素の本体）</button>
+      </div>
+      <div class="menuHint" id="presetHint">ワンタップで一括切替。全部フル＝全機能ON（ビンゴはOFF＝既定・C FT6 2段・A表示・3穴＆斜め3D・カットインON/A） ／ スッキリ軽量＝ビンゴOFF・見た目すべてB（シンプル・真上・最小ピル・1行ピル・さりげなく） ／ すべてOFF＝サテライトOFF・旧50/50くじ・すごろくOFF・ビンゴOFF。物理つまみの値はプリセットでは変わりません。</div>
+
+      <div class="menuSubHead">テスト用ボタン</div>
+      <div class="menuChips expChips devTestGrid" id="devTestGrid">
+        <button type="button" id="satTestBtn">STCを試す</button>
+        <button type="button" id="cruhnTestBtn">クルーン抽選を試す</button>
+        <button type="button" id="tenHoleTestBtn">10穴GOALを試す</button>
+        <button type="button" id="jpcRedTestBtn">赤JPCを試す</button>
+        <button type="button" id="jpcBlueTestBtn">青JPCを試す</button>
+        <button type="button" id="jpcGoldTestBtn">金JPCを試す</button>
+        <button type="button" id="sevenTestBtn">777を試す</button>
+        <button type="button" id="stepPlusBtn">ボールステップ +1</button>
+        <button type="button" id="sugoPlus1Btn">すごろく +1</button>
+        <button type="button" id="sugoPlus2Btn">すごろく +2</button>
+        <button type="button" id="bingoOpenBtn">ビンゴ 1マス開ける</button>
+        <button type="button" id="bingoNewBtn">ビンゴ 新カード</button>
+        <button type="button" id="cutinTestBtn">カットイン確認</button>
+      </div>
+      <div class="menuHint">テスト用ボタンは抽選や盤面に直接働きます（開発者向け）。</div>
+
+      <div class="menuSubHead">物理つまみ（スライダー）</div>
+      <div class="knobBlock">
+        <div class="menuRowHead">
+          <label for="knobG">クルーン重力倍率</label>
+          <span class="menuVal" id="knobGVal">1.00×</span>
+        </div>
+        <input class="menuRange" id="knobG" type="range" min="0.70" max="1.40" step="0.05" value="1.00" aria-label="クルーン重力倍率（0.70〜1.40・0.05刻み）">
+      </div>
+      <div class="knobBlock">
+        <div class="menuRowHead">
+          <label for="knobElev">クルーン3Dカメラ仰角</label>
+          <span class="menuVal" id="knobElevVal">42°</span>
+        </div>
+        <input class="menuRange" id="knobElev" type="range" min="25" max="65" step="1" value="42" aria-label="クルーン3Dカメラ仰角（25〜65度・1度刻み）">
+      </div>
+      <div class="knobBlock">
+        <div class="menuRowHead">
+          <label for="knobSpd">サテライト初速倍率</label>
+          <span class="menuVal" id="knobSpdVal">1.00×</span>
+        </div>
+        <input class="menuRange" id="knobSpd" type="range" min="0.75" max="1.35" step="0.05" value="1.00" aria-label="サテライト初速倍率（0.75〜1.35・0.05刻み）">
+      </div>
+      <div class="menuChips expChips">
+        <button type="button" id="knobResetBtn">物理つまみを初期値に戻す</button>
+      </div>
+      <div class="menuHint">物理数値を自分で調整できます（スライダーは即反映・保存）。重力1.00／仰角42°／初速1.00 が既定値です。仰角は「斜め3D」視点のとき効きます。重力はクルーンの玉の転がり、初速はサテライトの玉とホイールの勢いに効きます。</div>
+
+      <!-- ===== 表示・機能（第18弾で開発者メニュー内へ移動） ===== -->
+      <div class="menuRow devSubGroup" id="lab10Group">
       <div class="menuRoundHead">表示・機能</div>
 
       <div class="menuRowHead">
@@ -1244,64 +1339,7 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
         <button type="button" id="cutinViewB" aria-pressed="false">B さりげなく</button>
       </div>
       <div class="menuHint">演出だけで抽選結果・確率は変わりません。777は「777!! 7JP + SUPER FEVER」、フィーバー突入・トリプルビンゴ・JP CHANCE着地は「HOT! FEVER!!」「TRIPLE BINGO!」「JP CHANCE!!」、数字3揃いは「3-MATCH! +WIN」、リーチは「REACH!!」。A は大きめ、B は小さなテキストだけです。</div>
-    </div>
-
-    <!-- ===== 開発者メニュー（⚙ を5秒長押しで表示） ===== -->
-    <div class="menuRow devSection" id="devSection" hidden>
-      <div class="menuRoundHead devHead">開発者メニュー</div>
-
-      <div class="menuSubHead">一括プリセット（全部フル / スッキリ軽量 / 素の本体）</div>
-      <div class="menuChips expChips presetList" id="presetChips" role="group" aria-label="一括プリセット切替">
-        <button type="button" id="presetFullBtn" class="on" aria-pressed="true">全部フル（既定・ビンゴOFF）</button>
-        <button type="button" id="presetLightBtn" aria-pressed="false">スッキリ軽量</button>
-        <button type="button" id="presetOffBtn" aria-pressed="false">すべてOFF（素の本体）</button>
       </div>
-      <div class="menuHint" id="presetHint">ワンタップで一括切替。全部フル＝全機能ON（ビンゴはOFF＝既定・C FT6 2段・A表示・3穴＆斜め3D・カットインON/A） ／ スッキリ軽量＝ビンゴOFF・見た目すべてB（シンプル・真上・最小ピル・1行ピル・さりげなく） ／ すべてOFF＝サテライトOFF・旧50/50くじ・すごろくOFF・ビンゴOFF。物理つまみの値はプリセットでは変わりません。</div>
-
-      <div class="menuSubHead">テスト用ボタン</div>
-      <div class="menuChips expChips devTestGrid" id="devTestGrid">
-        <button type="button" id="satTestBtn">STCを試す</button>
-        <button type="button" id="cruhnTestBtn">クルーン抽選を試す</button>
-        <button type="button" id="tenHoleTestBtn">10穴GOALを試す</button>
-        <button type="button" id="jpcRedTestBtn">赤JPCを試す</button>
-        <button type="button" id="jpcBlueTestBtn">青JPCを試す</button>
-        <button type="button" id="jpcGoldTestBtn">金JPCを試す</button>
-        <button type="button" id="sevenTestBtn">777を試す</button>
-        <button type="button" id="stepPlusBtn">ボールステップ +1</button>
-        <button type="button" id="sugoPlus1Btn">すごろく +1</button>
-        <button type="button" id="sugoPlus2Btn">すごろく +2</button>
-        <button type="button" id="bingoOpenBtn">ビンゴ 1マス開ける</button>
-        <button type="button" id="bingoNewBtn">ビンゴ 新カード</button>
-        <button type="button" id="cutinTestBtn">カットイン確認</button>
-      </div>
-      <div class="menuHint">テスト用ボタンは抽選や盤面に直接働きます（開発者向け）。</div>
-
-      <div class="menuSubHead">物理つまみ（スライダー）</div>
-      <div class="knobBlock">
-        <div class="menuRowHead">
-          <label for="knobG">クルーン重力倍率</label>
-          <span class="menuVal" id="knobGVal">1.00×</span>
-        </div>
-        <input class="menuRange" id="knobG" type="range" min="0.70" max="1.40" step="0.05" value="1.00" aria-label="クルーン重力倍率（0.70〜1.40・0.05刻み）">
-      </div>
-      <div class="knobBlock">
-        <div class="menuRowHead">
-          <label for="knobElev">クルーン3Dカメラ仰角</label>
-          <span class="menuVal" id="knobElevVal">42°</span>
-        </div>
-        <input class="menuRange" id="knobElev" type="range" min="25" max="65" step="1" value="42" aria-label="クルーン3Dカメラ仰角（25〜65度・1度刻み）">
-      </div>
-      <div class="knobBlock">
-        <div class="menuRowHead">
-          <label for="knobSpd">サテライト初速倍率</label>
-          <span class="menuVal" id="knobSpdVal">1.00×</span>
-        </div>
-        <input class="menuRange" id="knobSpd" type="range" min="0.75" max="1.35" step="0.05" value="1.00" aria-label="サテライト初速倍率（0.75〜1.35・0.05刻み）">
-      </div>
-      <div class="menuChips expChips">
-        <button type="button" id="knobResetBtn">物理つまみを初期値に戻す</button>
-      </div>
-      <div class="menuHint">物理数値を自分で調整できます（スライダーは即反映・保存）。重力1.00／仰角42°／初速1.00 が既定値です。仰角は「斜め3D」視点のとき効きます。重力はクルーンの玉の転がり、初速はサテライトの玉とホイールの勢いに効きます。</div>
     </div>
 
     <!-- ===== データ初期化 ===== -->
@@ -1390,7 +1428,8 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
         <li><b>第15弾</b> 全クルーンの球サイズを穴サイズへ一致（球を大きく。R_BALL/R_HOLE ≈ 0.95）／入賞瞬間の球と穴の位置ズレを修正（落下開始から穴中心へ吸い込む）／球大化に伴う粘りを初速で補償。</li>
         <li><b>第16弾</b> GOALボーナス（10穴クルーン）はバラコインの払い出しを廃止し、盤面に実際の大きなタワーを1本立てるだけに（青100＝青オーラの太い1本塔、赤500＝赤オーラの4本塔、虹7777＝金色ベースの4段×6本塔＋虹の光粒。押されて手前に倒れた瞬間に枚数を直加算）／すごろくSTART通過の +50 ボーナスを廃止（0=START・周回+1・ランプ消灯は維持）／3色JPCは穴と球を一回り小さく（上段 R_HOLE 0.088・下段 0.084）して粘る物理に調整、下段5穴の JACKPOT を 300WIN に差替え／RED・BLUE・GOLD JP は1,000スタート＋1枚INごとに+0.01UP（上限5,000・獲得後1,000へリセット）、7JPは1,000スタート、JACKPOT表示はHUDから非表示／オーバーレイを閉じたあとに画面が約1cm上へズレて残る問題を修正（html/body の overflow・スクロールリセット・resize・STC2段目のキャンバスを小さめに）。</li>
         <li><b>第17弾</b> STC 2段目（ピザ）の 50WIN は即JPC発動をやめ、50枚払い出し＋そのマスを JPC マスへ成長させるだけに（JPC マスは初期の0番と同じ常設扱い・成長したマスの表示も JPC）／スロットからのボールは6球上限（フィールド上のボール＋レール待機球で6球。STCのBALL×5は別枠）／スロット変動時間を再調整 — リーチ以上は1.6秒、ボール揃いは0.8秒（保留3個以上は0.6秒）。</li>
-        <li>各実験機能は ⚙ の「実験スイッチ（第1弾〜第17弾）」で ON/OFF・見た目切替・テストできます。</li>
+        <li><b>第18弾</b> STC（C）は上部の文字を消してクルーンとルーレットだけを1画面いっぱいに拡大（2段目は最大340px、ピザのラベルは 20WIN→20・50WIN→50 の大きな数字に）／オーバーレイ確定後の画面ズレを根治（html・body・#app を画面に固定、結果はカード中央に重ねて高さを変えない、カットインを固定ラッパーでクリップ）／通常の⚙は基本設定＋データ初期化のシンプル版、表示・機能は⚙を5秒長押しした開発者メニューへ（一度DEVを出したらそのセッション中は通常タップでもDEVが出ます）。</li>
+        <li>各実験機能は ⚙ を5秒長押しした開発者メニュー（DEV）で ON/OFF・見た目切替・テストできます。</li>
       </ul>
     </div>
 
@@ -1453,7 +1492,7 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
 </div>
 
 <!-- 第5弾: カットイン演出（全画面固定・pointer-events:none・タップを邪魔しない） -->
-<div class="cutin" id="cutin" aria-hidden="true" hidden></div>
+<div class="cutinWrap" aria-hidden="true"><div class="cutin" id="cutin" hidden></div></div>
 <div class="hintEdge" id="hintEdge" aria-hidden="true"></div>
 
 <script src="engine.js"></script>
@@ -4002,6 +4041,7 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
   var menuClickGuardTimer = null;
   var devToastTimer = null;
   var devMode = false;   // 今開いているメニューが開発者メニューか
+  var devUnlocked = false;   // 第18弾: このセッション中に5秒長押しでDEVを解放済みか（localStorage には保存しない・リロードで戻る）
   function showMenuToast(text) {
     if (!devToastEl) return;
     devToastEl.textContent = text;
@@ -4038,14 +4078,15 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
     setResetStep(0);   // 閉じたら確認ステップを初期状態に戻す
     resetOverlayScroll();   // 第16弾: 閉じたあとの画面ズレ・スクロール残りを戻す
   }
-  // 第17弾: 設定メニューの出し分け — 通常タップはプレイヤー設定のみ、⚙ を5秒長押しで開発者メニュー（devSection）を表示
+  // 第17弾→第18弾: 設定メニューの出し分け — 通常タップはプレイヤー設定のみ、⚙ を5秒長押しで開発者メニュー（devSection）を表示
+  //   第18弾: 一度DEVを出したら、そのセッション中は通常タップでもすぐ開発者メニューが開く（devUnlocked）
   menuBtn.addEventListener('click', function () {
     if (menuClickGuard) {   // 長押しで開いた直後の click は無視（即閉じしない）
       menuClickGuard = false;
       if (menuClickGuardTimer) { clearTimeout(menuClickGuardTimer); menuClickGuardTimer = null; }
       return;
     }
-    if (menuOverlay.hidden) openMenu(false); else closeMenu();
+    if (menuOverlay.hidden) openMenu(devUnlocked); else closeMenu();
   });
   menuBtn.addEventListener('pointerdown', function () {
     cancelMenuLongPress();
@@ -4056,6 +4097,7 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
       menuClickGuard = true;
       if (menuClickGuardTimer) clearTimeout(menuClickGuardTimer);
       menuClickGuardTimer = setTimeout(function () { menuClickGuard = false; menuClickGuardTimer = null; }, 700);
+      devUnlocked = true;   // 第18弾: このセッション中はDEVメニューが出るようになる
       openMenu(true);
       showMenuToast('開発者メニューを開きました');
     }, MENU_LONGPRESS_MS);
@@ -4320,19 +4362,27 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
   //   iPhone Safari / WKWebView でスクロールの引っ張りが残る＋盤面 resize が呼ばれないのが原因。
   //   閉じた直後にスクロール位置を 0 へ戻し、次の frame で scrollTo(0,0) と resize() をやり直す。
   function resetOverlayScroll() {
-    try {
-      if (typeof window.scrollTo === 'function') window.scrollTo(0, 0);
-      if (document.documentElement) document.documentElement.scrollTop = 0;
-      if (document.body) document.body.scrollTop = 0;
-    } catch (e) {}
-    if (typeof requestAnimationFrame === 'function') {
-      requestAnimationFrame(function () {
-        try {
-          if (typeof window.scrollTo === 'function') window.scrollTo(0, 0);
-          resize();
-        } catch (e) {}
-      });
+    // 第18弾: 即時＋次フレーム＋80ms後＋250ms後の4回、スクロール位置を 0 に戻して盤面 resize をやり直す
+    //   （iOS WKWebView のアニメーション終了後にズレが残留するのを確実に戻すため）
+    function core() {
+      try {
+        if (typeof window.scrollTo === 'function') window.scrollTo(0, 0);
+        if (document.documentElement) document.documentElement.scrollTop = 0;
+        if (document.body) document.body.scrollTop = 0;
+      } catch (e) {}
     }
+    function coreAndResize() {
+      core();
+      try { resize(); } catch (e) {}
+    }
+    core();
+    if (typeof requestAnimationFrame === 'function') {
+      requestAnimationFrame(coreAndResize);
+    }
+    try {
+      setTimeout(coreAndResize, 80);
+      setTimeout(coreAndResize, 250);
+    } catch (e) {}
   }
   var satCanvas = document.getElementById('satCanvas');
   var satCtx = satCanvas.getContext('2d');
@@ -4720,7 +4770,7 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
   function openSatellite(fromMenu, fromSugo, fromBingo) {
     if (sat.active) return;
     satPendingT = 0; satPendingArgs = null;   // 第13弾: 待ちが残っていればこの開始が引き継ぐ
-    if (satCardEl && satCardEl.classList) satCardEl.classList.remove('stc2');   // 第16弾: STC2段目用の小キャンバスを解除
+    if (satCardEl && satCardEl.classList) { satCardEl.classList.remove('stc2'); satCardEl.classList.remove('stcClean'); }   // 第16弾: STC2段目用の小キャンバスを解除・第18弾: stcClean も解除
     if (menuOverlay && !menuOverlay.hidden) closeMenu();
     aim.active = false;
     if (ballStep >= 3) ballStep = 0;
@@ -4757,6 +4807,7 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
       satSimple.hidden = true;
       cruhnCanvas.hidden = false;
       sat.ftShow = true;
+      if (satCardEl && satCardEl.classList) satCardEl.classList.add('stcClean');   // 第18弾: STCは上部の文字を消して最大サイズ表示
       satSubEl.textContent = (fromMenu ? 'TEST · ' : '') + 'STAGE 1 · 3 COLOR CRUHN';
       stcReset();
       stcApplyLayout(1);   // 第13弾: 1段目は 上=バナー（3:2）／下=3色クルーン
@@ -4996,6 +5047,7 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
     cruhn.def10 = null;   // 第10弾: GOAL 10穴クルーンの定義は閉じたら解除
     stcReset();
     stcApplyLayout(1);    // 第13弾: キャンバスの並びを元に戻す（上=ルーレット / 下=クルーン）
+    if (satCardEl && satCardEl.classList) { satCardEl.classList.remove('stc2'); satCardEl.classList.remove('stcClean'); }   // 第18弾: 閉じたら stcClean / stc2 を外して元に戻す
     satCanvas.classList.remove('ftRoul');
     satOverlay.hidden = true;
     if (cruhnStageEl) { cruhnStageEl.hidden = true; }
@@ -5452,9 +5504,10 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
   var STC2_SEG = Math.PI * 2 / STC2_N;
   var STC2_BALLS = 5;   // 5番マス BALL×5: 金ボール5球
   var STC2_STYLE = {
+    // 第18弾: 20WIN → '20'・50WIN → '50' の数字だけに短縮し、文字を大きく太く表示（stcRoulDraw参照）
     jp:   { l1: 'JPC',   l2: '',   c1: '#ffe55c', c2: '#8a6208' },
-    p20:  { l1: '20WIN', l2: '',   c1: '#4ecb7e', c2: '#1c8442' },
-    p50:  { l1: '50WIN', l2: '',   c1: '#ff9a5c', c2: '#b3320a' },
+    p20:  { l1: '20',    l2: '',   c1: '#4ecb7e', c2: '#1c8442' },
+    p50:  { l1: '50',    l2: '',   c1: '#ff9a5c', c2: '#b3320a' },
     ball: { l1: 'BALL',  l2: '×5', c1: '#bfe8ff', c2: '#1b5f8c' }
   };
   var STC_THEMES = {
@@ -5806,13 +5859,13 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
     var d = Math.min(2, window.devicePixelRatio || 1);
     var rect = cruhnCanvas.getBoundingClientRect ? cruhnCanvas.getBoundingClientRect() : null;
     var cssW = rect && rect.width ? rect.width : 300;
-    cssW = Math.min(320, Math.max(200, Math.round(cssW)));
+    cssW = Math.min(340, Math.max(200, Math.round(cssW)));   // 第18弾: 拡大した STC キャンバスに合わせてクランプ上限を 320→340
     stc.w = cssW; stc.dpr = d;
     cruhnCanvas.width = Math.round(cssW * d);
     cruhnCanvas.height = Math.round(cssW * d);
     var rrect = satCanvas.getBoundingClientRect ? satCanvas.getBoundingClientRect() : null;
     var rw = rrect && rrect.width ? rrect.width : 300;
-    rw = Math.min(300, Math.max(200, Math.round(rw)));
+    rw = Math.min(340, Math.max(200, Math.round(rw)));   // 第18弾: 300→340（拡大した2段目ピザ・1段目バナー）
     var banner = satCanvas.classList && satCanvas.classList.contains && satCanvas.classList.contains('ftRoul');
     var rh = banner ? Math.round(rw * STC2_PHYS.ROUL_H / 300) : rw;   // 第13弾: 真正面ルーレットは正方形（1:1）
     stc.rw = rw; stc.rh = rh;
@@ -5931,32 +5984,41 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
       c.fillStyle = '#ffe08a'; c.fill(); c.lineWidth = 1; c.strokeStyle = '#4a2a08'; c.stroke();
     }
     // ラベル（暗いピルに白文字・水平のまま）
+    // 第18弾: 20WIN→'20'・50WIN→'50' に短縮したので、文字数でフォントを切替えて大きく大きく読みやすくする
+    //   '20'/'50'（2文字）= w*0.090 ／ 'JPC'（3文字）= w*0.062 ／ 'BALL'（4文字）= w*0.046 ／ 2行目 '×5' = w*0.044
     c.textAlign = 'center'; c.textBaseline = 'middle';
     var Rmid = (R + RH) / 2;
+    function stcLabelFontPx(l1) {
+      var n = (l1 || '').length;
+      if (n <= 2) return Math.round(w * 0.090);
+      if (n <= 3) return Math.round(w * 0.062);
+      return Math.round(w * 0.046);
+    }
     for (i = 0; i < PN; i++) {
       var kind2 = stc2CellKind(i);
       var sl2 = STC2_STYLE[kind2];
       var la = theta + (i + 0.5) * SG;
       var lx = px(Rmid, la), ly = py(Rmid, la);
-      var f1 = '700 ' + Math.round(w * 0.040) + 'px "Barlow Condensed", "Pretendard", sans-serif';
-      var f2 = '700 ' + Math.round(w * 0.033) + 'px "Barlow Condensed", "Pretendard", sans-serif';
+      var s1 = stcLabelFontPx(sl2.l1), s2 = Math.round(w * 0.044);
+      var f1 = '700 ' + s1 + 'px "Barlow Condensed", "Pretendard", sans-serif';
+      var f2 = '700 ' + s2 + 'px "Barlow Condensed", "Pretendard", sans-serif';
       var pw, ph2;
       if (sl2.l2) {
         c.font = f1; var tw1 = c.measureText(sl2.l1).width;
         c.font = f2; var tw2 = c.measureText(sl2.l2).width;
-        pw = Math.max(tw1, tw2) + w * 0.030; ph2 = w * 0.084;
+        pw = Math.max(tw1, tw2) + w * 0.040; ph2 = Math.max(Math.round(s1 * 1.48), Math.round(s1 + s2 + w * 0.030));
       } else {
-        c.font = f1; pw = c.measureText(sl2.l1).width + w * 0.026; ph2 = w * 0.056;
+        c.font = f1; pw = c.measureText(sl2.l1).width + w * 0.044; ph2 = Math.round(s1 * 1.48);
       }
-      cruhnRoundRect(c, lx - pw / 2, ly - ph2 / 2, pw, ph2, Math.min(ph2 / 2, w * 0.018));
-      c.fillStyle = 'rgba(18,6,8,0.74)'; c.fill();
-      c.lineWidth = Math.max(1, w * 0.004); c.strokeStyle = sl2.c1; c.stroke();
+      cruhnRoundRect(c, lx - pw / 2, ly - ph2 / 2, pw, ph2, Math.min(ph2 / 2, w * 0.024));
+      c.fillStyle = 'rgba(18,6,8,0.78)'; c.fill();
+      c.lineWidth = Math.max(1.2, w * 0.006); c.strokeStyle = sl2.c1; c.stroke();
       c.fillStyle = '#fff6dc';
       if (sl2.l2) {
-        c.font = f1; c.fillText(sl2.l1, lx, ly - w * 0.019);
-        c.font = f2; c.fillText(sl2.l2, lx, ly + w * 0.022);
+        c.font = f1; c.fillText(sl2.l1, lx, ly - s2 * 0.52);
+        c.font = f2; c.fillText(sl2.l2, lx, ly + s1 * 0.50);
       } else {
-        c.font = f1; c.fillText(sl2.l1, lx, ly + 0.5);
+        c.font = f1; c.fillText(sl2.l1, lx, ly + 1);
       }
     }
     // 中央ハブ
@@ -6937,7 +6999,7 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
     sat.ftShow = false;
     sat.pizza = false;
     satCanvas.classList.remove('ftRoul');
-    if (satCardEl && satCardEl.classList) satCardEl.classList.remove('stc2');   // 第16弾: STC2段目用の小キャンバスを解除
+    if (satCardEl && satCardEl.classList) { satCardEl.classList.remove('stc2'); satCardEl.classList.remove('stcClean'); }   // 第16弾: STC2段目用の小キャンバスを解除・第18弾: stcClean も解除
     satCanvas.hidden = true;
     satSimple.hidden = true;
     satJpEl.hidden = true;
@@ -7094,7 +7156,7 @@ input[type="number"].menuNum:focus { outline: 2px solid rgba(255, 200, 74, 0.7);
     sat.autoT = 0;
     sat.ftShow = false;
     satCanvas.classList.remove('ftRoul');
-    if (satCardEl && satCardEl.classList) satCardEl.classList.remove('stc2');   // 第16弾: STC2段目用の小キャンバスを解除
+    if (satCardEl && satCardEl.classList) { satCardEl.classList.remove('stc2'); satCardEl.classList.remove('stcClean'); }   // 第16弾: STC2段目用の小キャンバスを解除・第18弾: stcClean も解除
     satCanvas.hidden = true;
     satSimple.hidden = true;
     satJpEl.hidden = true;
